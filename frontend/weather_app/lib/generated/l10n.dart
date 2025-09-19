@@ -54,24 +54,24 @@ class S {
     return Localizations.of<S>(context, S);
   }
 
+  /// `Weather App`
+  String get appTitle {
+    return Intl.message('Weather App', name: 'appTitle', desc: '', args: []);
+  }
+
+  /// `Enter city name`
+  String get enterCity {
+    return Intl.message(
+      'Enter city name',
+      name: 'enterCity',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Your City`
   String get yourCity {
     return Intl.message('Your City', name: 'yourCity', desc: '', args: []);
-  }
-
-  /// `Search City`
-  String get searchCity {
-    return Intl.message('Search City', name: 'searchCity', desc: '', args: []);
-  }
-
-  /// `Enter city`
-  String get enterCity {
-    return Intl.message('Enter city', name: 'enterCity', desc: '', args: []);
-  }
-
-  /// `Cancel`
-  String get cancel {
-    return Intl.message('Cancel', name: 'cancel', desc: '', args: []);
   }
 
   /// `Confirm`
@@ -79,104 +79,9 @@ class S {
     return Intl.message('Confirm', name: 'confirm', desc: '', args: []);
   }
 
-  /// `Settings`
-  String get settings {
-    return Intl.message('Settings', name: 'settings', desc: '', args: []);
-  }
-
-  /// `About`
-  String get about {
-    return Intl.message('About', name: 'about', desc: '', args: []);
-  }
-
-  /// `Set current location`
-  String get setLocation {
-    return Intl.message(
-      'Set current location',
-      name: 'setLocation',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Language`
-  String get language {
-    return Intl.message('Language', name: 'language', desc: '', args: []);
-  }
-
-  /// `English`
-  String get english {
-    return Intl.message('English', name: 'english', desc: '', args: []);
-  }
-
-  /// `Russian`
-  String get russian {
-    return Intl.message('Russian', name: 'russian', desc: '', args: []);
-  }
-
-  /// `Close`
-  String get close {
-    return Intl.message('Close', name: 'close', desc: '', args: []);
-  }
-
   /// `Weather in`
   String get weatherIn {
     return Intl.message('Weather in', name: 'weatherIn', desc: '', args: []);
-  }
-
-  /// `Search city to get weather`
-  String get searchCityWeather {
-    return Intl.message(
-      'Search city to get weather',
-      name: 'searchCityWeather',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Invalid response format`
-  String get invalidFormat {
-    return Intl.message(
-      'Invalid response format',
-      name: 'invalidFormat',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Server error`
-  String get serverError {
-    return Intl.message(
-      'Server error',
-      name: 'serverError',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Network error`
-  String get networkError {
-    return Intl.message(
-      'Network error',
-      name: 'networkError',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Weather`
-  String get appTitle {
-    return Intl.message('Weather', name: 'appTitle', desc: '', args: []);
-  }
-
-  /// `Humidity`
-  String get humidity {
-    return Intl.message('Humidity', name: 'humidity', desc: '', args: []);
-  }
-
-  /// `Refresh`
-  String get refresh {
-    return Intl.message('Refresh', name: 'refresh', desc: '', args: []);
   }
 
   /// `More`
@@ -184,269 +89,9 @@ class S {
     return Intl.message('More', name: 'more', desc: '', args: []);
   }
 
-  /// `Feature coming soon`
-  String get comingSoon {
-    return Intl.message(
-      'Feature coming soon',
-      name: 'comingSoon',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Feature coming soon`
-  String get featureComingSoon {
-    return Intl.message(
-      'Feature coming soon',
-      name: 'featureComingSoon',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Clear sky`
-  String get clearSky {
-    return Intl.message('Clear sky', name: 'clearSky', desc: '', args: []);
-  }
-
-  /// `Mainly clear`
-  String get mainlyClear {
-    return Intl.message(
-      'Mainly clear',
-      name: 'mainlyClear',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Partly cloudy`
-  String get partlyCloudy {
-    return Intl.message(
-      'Partly cloudy',
-      name: 'partlyCloudy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Overcast`
-  String get overcast {
-    return Intl.message('Overcast', name: 'overcast', desc: '', args: []);
-  }
-
-  /// `Fog`
-  String get fog {
-    return Intl.message('Fog', name: 'fog', desc: '', args: []);
-  }
-
-  /// `Depositing rime fog`
-  String get rimeFog {
-    return Intl.message(
-      'Depositing rime fog',
-      name: 'rimeFog',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Light drizzle`
-  String get drizzleLight {
-    return Intl.message(
-      'Light drizzle',
-      name: 'drizzleLight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Moderate drizzle`
-  String get drizzleModerate {
-    return Intl.message(
-      'Moderate drizzle',
-      name: 'drizzleModerate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Dense drizzle`
-  String get drizzleDense {
-    return Intl.message(
-      'Dense drizzle',
-      name: 'drizzleDense',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Light freezing drizzle`
-  String get freezingDrizzleLight {
-    return Intl.message(
-      'Light freezing drizzle',
-      name: 'freezingDrizzleLight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Dense freezing drizzle`
-  String get freezingDrizzleDense {
-    return Intl.message(
-      'Dense freezing drizzle',
-      name: 'freezingDrizzleDense',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Slight rain`
-  String get rainSlight {
-    return Intl.message('Slight rain', name: 'rainSlight', desc: '', args: []);
-  }
-
-  /// `Moderate rain`
-  String get rainModerate {
-    return Intl.message(
-      'Moderate rain',
-      name: 'rainModerate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Heavy rain`
-  String get rainHeavy {
-    return Intl.message('Heavy rain', name: 'rainHeavy', desc: '', args: []);
-  }
-
-  /// `Light freezing rain`
-  String get freezingRainLight {
-    return Intl.message(
-      'Light freezing rain',
-      name: 'freezingRainLight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Heavy freezing rain`
-  String get freezingRainHeavy {
-    return Intl.message(
-      'Heavy freezing rain',
-      name: 'freezingRainHeavy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Slight snow`
-  String get snowSlight {
-    return Intl.message('Slight snow', name: 'snowSlight', desc: '', args: []);
-  }
-
-  /// `Moderate snow`
-  String get snowModerate {
-    return Intl.message(
-      'Moderate snow',
-      name: 'snowModerate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Heavy snow`
-  String get snowHeavy {
-    return Intl.message('Heavy snow', name: 'snowHeavy', desc: '', args: []);
-  }
-
-  /// `Snow grains`
-  String get snowGrains {
-    return Intl.message('Snow grains', name: 'snowGrains', desc: '', args: []);
-  }
-
-  /// `Slight rain shower`
-  String get rainShowerSlight {
-    return Intl.message(
-      'Slight rain shower',
-      name: 'rainShowerSlight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Moderate rain shower`
-  String get rainShowerModerate {
-    return Intl.message(
-      'Moderate rain shower',
-      name: 'rainShowerModerate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Violent rain shower`
-  String get rainShowerViolent {
-    return Intl.message(
-      'Violent rain shower',
-      name: 'rainShowerViolent',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Slight snow shower`
-  String get snowShowerSlight {
-    return Intl.message(
-      'Slight snow shower',
-      name: 'snowShowerSlight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Heavy snow shower`
-  String get snowShowerHeavy {
-    return Intl.message(
-      'Heavy snow shower',
-      name: 'snowShowerHeavy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Thunderstorm`
-  String get thunderstorm {
-    return Intl.message(
-      'Thunderstorm',
-      name: 'thunderstorm',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Thunderstorm with slight hail`
-  String get thunderstormHailLight {
-    return Intl.message(
-      'Thunderstorm with slight hail',
-      name: 'thunderstormHailLight',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Thunderstorm with heavy hail`
-  String get thunderstormHailHeavy {
-    return Intl.message(
-      'Thunderstorm with heavy hail',
-      name: 'thunderstormHailHeavy',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Unknown`
-  String get unknown {
-    return Intl.message('Unknown', name: 'unknown', desc: '', args: []);
+  /// `Less`
+  String get less {
+    return Intl.message('Less', name: 'less', desc: '', args: []);
   }
 
   /// `Wind speed`
@@ -464,9 +109,389 @@ class S {
     return Intl.message('Cloudiness', name: 'cloudiness', desc: '', args: []);
   }
 
-  /// `Less`
-  String get less {
-    return Intl.message('Less', name: 'less', desc: '', args: []);
+  /// `Humidity`
+  String get humidity {
+    return Intl.message('Humidity', name: 'humidity', desc: '', args: []);
+  }
+
+  /// `Clear Sky`
+  String get clearSky {
+    return Intl.message('Clear Sky', name: 'clearSky', desc: '', args: []);
+  }
+
+  /// `Mainly Clear`
+  String get mainlyClear {
+    return Intl.message(
+      'Mainly Clear',
+      name: 'mainlyClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Partly Cloudy`
+  String get partlyCloudy {
+    return Intl.message(
+      'Partly Cloudy',
+      name: 'partlyCloudy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Overcast`
+  String get overcast {
+    return Intl.message('Overcast', name: 'overcast', desc: '', args: []);
+  }
+
+  /// `Fog`
+  String get fog {
+    return Intl.message('Fog', name: 'fog', desc: '', args: []);
+  }
+
+  /// `Rime Fog`
+  String get rimeFog {
+    return Intl.message('Rime Fog', name: 'rimeFog', desc: '', args: []);
+  }
+
+  /// `Light Drizzle`
+  String get drizzleLight {
+    return Intl.message(
+      'Light Drizzle',
+      name: 'drizzleLight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Moderate Drizzle`
+  String get drizzleModerate {
+    return Intl.message(
+      'Moderate Drizzle',
+      name: 'drizzleModerate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dense Drizzle`
+  String get drizzleDense {
+    return Intl.message(
+      'Dense Drizzle',
+      name: 'drizzleDense',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light Freezing Drizzle`
+  String get freezingDrizzleLight {
+    return Intl.message(
+      'Light Freezing Drizzle',
+      name: 'freezingDrizzleLight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Dense Freezing Drizzle`
+  String get freezingDrizzleDense {
+    return Intl.message(
+      'Dense Freezing Drizzle',
+      name: 'freezingDrizzleDense',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light Rain`
+  String get rainSlight {
+    return Intl.message('Light Rain', name: 'rainSlight', desc: '', args: []);
+  }
+
+  /// `Moderate Rain`
+  String get rainModerate {
+    return Intl.message(
+      'Moderate Rain',
+      name: 'rainModerate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Heavy Rain`
+  String get rainHeavy {
+    return Intl.message('Heavy Rain', name: 'rainHeavy', desc: '', args: []);
+  }
+
+  /// `Light Freezing Rain`
+  String get freezingRainLight {
+    return Intl.message(
+      'Light Freezing Rain',
+      name: 'freezingRainLight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Heavy Freezing Rain`
+  String get freezingRainHeavy {
+    return Intl.message(
+      'Heavy Freezing Rain',
+      name: 'freezingRainHeavy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light Snow`
+  String get snowSlight {
+    return Intl.message('Light Snow', name: 'snowSlight', desc: '', args: []);
+  }
+
+  /// `Moderate Snow`
+  String get snowModerate {
+    return Intl.message(
+      'Moderate Snow',
+      name: 'snowModerate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Heavy Snow`
+  String get snowHeavy {
+    return Intl.message('Heavy Snow', name: 'snowHeavy', desc: '', args: []);
+  }
+
+  /// `Snow Grains`
+  String get snowGrains {
+    return Intl.message('Snow Grains', name: 'snowGrains', desc: '', args: []);
+  }
+
+  /// `Light Rain Shower`
+  String get rainShowerSlight {
+    return Intl.message(
+      'Light Rain Shower',
+      name: 'rainShowerSlight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Moderate Rain Shower`
+  String get rainShowerModerate {
+    return Intl.message(
+      'Moderate Rain Shower',
+      name: 'rainShowerModerate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Heavy Rain Shower`
+  String get rainShowerViolent {
+    return Intl.message(
+      'Heavy Rain Shower',
+      name: 'rainShowerViolent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Light Snow Shower`
+  String get snowShowerSlight {
+    return Intl.message(
+      'Light Snow Shower',
+      name: 'snowShowerSlight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Heavy Snow Shower`
+  String get snowShowerHeavy {
+    return Intl.message(
+      'Heavy Snow Shower',
+      name: 'snowShowerHeavy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Thunderstorm`
+  String get thunderstorm {
+    return Intl.message(
+      'Thunderstorm',
+      name: 'thunderstorm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Thunderstorm with Light Hail`
+  String get thunderstormHailLight {
+    return Intl.message(
+      'Thunderstorm with Light Hail',
+      name: 'thunderstormHailLight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Thunderstorm with Heavy Hail`
+  String get thunderstormHailHeavy {
+    return Intl.message(
+      'Thunderstorm with Heavy Hail',
+      name: 'thunderstormHailHeavy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unknown`
+  String get unknown {
+    return Intl.message('Unknown', name: 'unknown', desc: '', args: []);
+  }
+
+  /// `Invalid data format`
+  String get invalidFormat {
+    return Intl.message(
+      'Invalid data format',
+      name: 'invalidFormat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Network error`
+  String get networkError {
+    return Intl.message(
+      'Network error',
+      name: 'networkError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Server error`
+  String get serverError {
+    return Intl.message(
+      'Server error',
+      name: 'serverError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search City Weather`
+  String get searchCityWeather {
+    return Intl.message(
+      'Search City Weather',
+      name: 'searchCityWeather',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change Language`
+  String get changeLanguage {
+    return Intl.message(
+      'Change Language',
+      name: 'changeLanguage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Toggle Theme`
+  String get toggleTheme {
+    return Intl.message(
+      'Toggle Theme',
+      name: 'toggleTheme',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Favorites`
+  String get favorites {
+    return Intl.message('Favorites', name: 'favorites', desc: '', args: []);
+  }
+
+  /// `Add to Favorites`
+  String get addToFavorites {
+    return Intl.message(
+      'Add to Favorites',
+      name: 'addToFavorites',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No favorite cities`
+  String get noFavorites {
+    return Intl.message(
+      'No favorite cities',
+      name: 'noFavorites',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show Fahrenheit`
+  String get showFahrenheit {
+    return Intl.message(
+      'Show Fahrenheit',
+      name: 'showFahrenheit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable Notifications`
+  String get enableNotifications {
+    return Intl.message(
+      'Enable Notifications',
+      name: 'enableNotifications',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mon`
+  String get weekdayMon {
+    return Intl.message('Mon', name: 'weekdayMon', desc: '', args: []);
+  }
+
+  /// `Tue`
+  String get weekdayTue {
+    return Intl.message('Tue', name: 'weekdayTue', desc: '', args: []);
+  }
+
+  /// `Wed`
+  String get weekdayWed {
+    return Intl.message('Wed', name: 'weekdayWed', desc: '', args: []);
+  }
+
+  /// `Thu`
+  String get weekdayThu {
+    return Intl.message('Thu', name: 'weekdayThu', desc: '', args: []);
+  }
+
+  /// `Fri`
+  String get weekdayFri {
+    return Intl.message('Fri', name: 'weekdayFri', desc: '', args: []);
+  }
+
+  /// `Sat`
+  String get weekdaySat {
+    return Intl.message('Sat', name: 'weekdaySat', desc: '', args: []);
+  }
+
+  /// `Sun`
+  String get weekdaySun {
+    return Intl.message('Sun', name: 'weekdaySun', desc: '', args: []);
   }
 }
 

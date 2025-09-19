@@ -22,46 +22,48 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
-    "about": MessageLookupByLibrary.simpleMessage("О программе"),
-    "appTitle": MessageLookupByLibrary.simpleMessage("Погода"),
-    "cancel": MessageLookupByLibrary.simpleMessage("Отмена"),
-    "clearSky": MessageLookupByLibrary.simpleMessage("Ясно"),
-    "close": MessageLookupByLibrary.simpleMessage("Закрыть"),
-    "cloudiness": MessageLookupByLibrary.simpleMessage("Облачность"),
-    "comingSoon": MessageLookupByLibrary.simpleMessage(
-      "Функция скоро появится",
+    "addToFavorites": MessageLookupByLibrary.simpleMessage(
+      "Добавить в избранное",
     ),
+    "appTitle": MessageLookupByLibrary.simpleMessage("Погодное Приложение"),
+    "changeLanguage": MessageLookupByLibrary.simpleMessage("Сменить язык"),
+    "clearSky": MessageLookupByLibrary.simpleMessage("Ясно"),
+    "cloudiness": MessageLookupByLibrary.simpleMessage("Облачность"),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "drizzleDense": MessageLookupByLibrary.simpleMessage("Сильная морось"),
-    "drizzleLight": MessageLookupByLibrary.simpleMessage("Лёгкая морось"),
+    "drizzleLight": MessageLookupByLibrary.simpleMessage("Легкая морось"),
     "drizzleModerate": MessageLookupByLibrary.simpleMessage("Умеренная морось"),
-    "english": MessageLookupByLibrary.simpleMessage("English"),
-    "enterCity": MessageLookupByLibrary.simpleMessage("Введите город"),
-    "featureComingSoon": MessageLookupByLibrary.simpleMessage(
-      "Функция скоро появится",
+    "enableNotifications": MessageLookupByLibrary.simpleMessage(
+      "Включить уведомления",
     ),
+    "enterCity": MessageLookupByLibrary.simpleMessage(
+      "Введите название города",
+    ),
+    "favorites": MessageLookupByLibrary.simpleMessage("Избранное"),
     "fog": MessageLookupByLibrary.simpleMessage("Туман"),
     "freezingDrizzleDense": MessageLookupByLibrary.simpleMessage(
-      "Сильная ледяная морось",
+      "Ледяная морось сильная",
     ),
     "freezingDrizzleLight": MessageLookupByLibrary.simpleMessage(
-      "Лёгкая ледяная морось",
+      "Ледяная морось легкая",
     ),
     "freezingRainHeavy": MessageLookupByLibrary.simpleMessage(
-      "Лёд дождь сильный",
+      "Ледяной дождь сильный",
     ),
     "freezingRainLight": MessageLookupByLibrary.simpleMessage(
-      "Лёд дождь лёгкий",
+      "Ледяной дождь легкий",
     ),
     "humidity": MessageLookupByLibrary.simpleMessage("Влажность"),
     "invalidFormat": MessageLookupByLibrary.simpleMessage(
-      "Неверный формат ответа",
+      "Неверный формат данных",
     ),
-    "language": MessageLookupByLibrary.simpleMessage("Язык"),
-    "less": MessageLookupByLibrary.simpleMessage("Меньше"),
+    "less": MessageLookupByLibrary.simpleMessage("Свернуть"),
     "mainlyClear": MessageLookupByLibrary.simpleMessage("Преимущественно ясно"),
-    "more": MessageLookupByLibrary.simpleMessage("Ещё"),
+    "more": MessageLookupByLibrary.simpleMessage("Подробнее"),
     "networkError": MessageLookupByLibrary.simpleMessage("Ошибка сети"),
+    "noFavorites": MessageLookupByLibrary.simpleMessage(
+      "Нет избранных городов",
+    ),
     "overcast": MessageLookupByLibrary.simpleMessage("Пасмурно"),
     "partlyCloudy": MessageLookupByLibrary.simpleMessage(
       "Переменная облачность",
@@ -77,35 +79,39 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rainShowerViolent": MessageLookupByLibrary.simpleMessage("Сильный ливень"),
     "rainSlight": MessageLookupByLibrary.simpleMessage("Небольшой дождь"),
-    "refresh": MessageLookupByLibrary.simpleMessage("Обновить"),
-    "rimeFog": MessageLookupByLibrary.simpleMessage("Иней/туман"),
-    "russian": MessageLookupByLibrary.simpleMessage("Русский"),
-    "searchCity": MessageLookupByLibrary.simpleMessage("Поиск города"),
+    "rimeFog": MessageLookupByLibrary.simpleMessage("Иней"),
     "searchCityWeather": MessageLookupByLibrary.simpleMessage(
-      "Найдите город, чтобы получить погоду",
+      "Поиск погоды в городе",
     ),
     "serverError": MessageLookupByLibrary.simpleMessage("Ошибка сервера"),
-    "setLocation": MessageLookupByLibrary.simpleMessage(
-      "Установить текущий город (пример)",
+    "showFahrenheit": MessageLookupByLibrary.simpleMessage(
+      "Показывать в Фаренгейтах",
     ),
-    "settings": MessageLookupByLibrary.simpleMessage("Настройки"),
-    "snowGrains": MessageLookupByLibrary.simpleMessage("Снежные зерна"),
-    "snowHeavy": MessageLookupByLibrary.simpleMessage("Сильный снег"),
-    "snowModerate": MessageLookupByLibrary.simpleMessage("Умеренный снег"),
+    "snowGrains": MessageLookupByLibrary.simpleMessage("Снежные крупинки"),
+    "snowHeavy": MessageLookupByLibrary.simpleMessage("Снег сильный"),
+    "snowModerate": MessageLookupByLibrary.simpleMessage("Снег умеренный"),
     "snowShowerHeavy": MessageLookupByLibrary.simpleMessage("Сильный снегопад"),
     "snowShowerSlight": MessageLookupByLibrary.simpleMessage(
       "Небольшой снегопад",
     ),
-    "snowSlight": MessageLookupByLibrary.simpleMessage("Слабый снег"),
+    "snowSlight": MessageLookupByLibrary.simpleMessage("Снег небольшой"),
     "thunderstorm": MessageLookupByLibrary.simpleMessage("Гроза"),
     "thunderstormHailHeavy": MessageLookupByLibrary.simpleMessage(
-      "Гроза с крупным градом",
+      "Гроза с сильным градом",
     ),
     "thunderstormHailLight": MessageLookupByLibrary.simpleMessage(
       "Гроза с небольшим градом",
     ),
+    "toggleTheme": MessageLookupByLibrary.simpleMessage("Сменить тему"),
     "unknown": MessageLookupByLibrary.simpleMessage("Неизвестно"),
     "weatherIn": MessageLookupByLibrary.simpleMessage("Погода в"),
+    "weekdayFri": MessageLookupByLibrary.simpleMessage("Пт"),
+    "weekdayMon": MessageLookupByLibrary.simpleMessage("Пн"),
+    "weekdaySat": MessageLookupByLibrary.simpleMessage("Сб"),
+    "weekdaySun": MessageLookupByLibrary.simpleMessage("Вс"),
+    "weekdayThu": MessageLookupByLibrary.simpleMessage("Чт"),
+    "weekdayTue": MessageLookupByLibrary.simpleMessage("Вт"),
+    "weekdayWed": MessageLookupByLibrary.simpleMessage("Ср"),
     "windSpeed": MessageLookupByLibrary.simpleMessage("Скорость ветра"),
     "yourCity": MessageLookupByLibrary.simpleMessage("Ваш город"),
   };

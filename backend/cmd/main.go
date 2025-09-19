@@ -8,9 +8,13 @@ import (
 )
 
 func main() {
+	// Загружаем переменные окружения из .env
 	if err := godotenv.Load(); err != nil {
-		log.Fatalf("Error loading .env file: %v", err) // Добавлено детальное сообщение об ошибке
+		log.Printf("Warning: .env file not found or could not be loaded: %v", err)
 	}
+
 	r := server.SetupRouter()
-	log.Fatal(r.Run(":8081"))
+	port := "8081"
+	log.Printf("Starting server on :%s", port)
+	log.Fatal(r.Run(":" + port))
 }

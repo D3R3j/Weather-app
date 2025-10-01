@@ -56,5 +56,6 @@
   "weekdayThu": "Чт",
   "weekdayFri": "Пт",
   "weekdaySat": "Сб",
-  "weekdaySun": "Вс"
+  "weekdaySun": "Вс",
+  "removeFromFavorites": "Удалить из избранного"
 }

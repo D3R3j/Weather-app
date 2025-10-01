@@ -79,6 +79,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rainShowerViolent": MessageLookupByLibrary.simpleMessage("Сильный ливень"),
     "rainSlight": MessageLookupByLibrary.simpleMessage("Небольшой дождь"),
+    "removeFromFavorites": MessageLookupByLibrary.simpleMessage(
+      "Удалить из избранного",
+    ),
     "rimeFog": MessageLookupByLibrary.simpleMessage("Иней"),
     "searchCityWeather": MessageLookupByLibrary.simpleMessage(
       "Поиск погоды в городе",

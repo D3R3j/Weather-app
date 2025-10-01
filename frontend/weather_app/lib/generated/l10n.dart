@@ -493,6 +493,16 @@ class S {
   String get weekdaySun {
     return Intl.message('Sun', name: 'weekdaySun', desc: '', args: []);
   }
+
+  /// `Remove from Favorites`
+  String get removeFromFavorites {
+    return Intl.message(
+      'Remove from Favorites',
+      name: 'removeFromFavorites',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

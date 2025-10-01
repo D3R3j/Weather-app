@@ -294,12 +294,19 @@ class _WeatherScreenState extends State<WeatherScreen>
 
   Future<void> _onCitySubmitted(String city) async {
     if (city.trim().isEmpty) return;
+
+    // Преобразуем первую букву в заглавную
     final formattedCity = city.trim();
+    final capitalizedCity =
+        formattedCity[0].toUpperCase() +
+        (formattedCity.length > 1 ? formattedCity.substring(1) : '');
+
     setState(() {
-      _currentCity = formattedCity;
+      _currentCity = capitalizedCity;
       _error = null;
     });
-    await _fetchWeatherForCity(formattedCity);
+
+    await _fetchWeatherForCity(capitalizedCity);
     FocusScope.of(context).unfocus();
     if (Navigator.canPop(context)) Navigator.pop(context);
   }
@@ -340,7 +347,6 @@ class _WeatherScreenState extends State<WeatherScreen>
               'date': f['date'],
               'tempC': t,
               'temp': _showFahrenheit ? _celsiusToFahrenheit(t) : t,
-              'description': _localizedDescription(code),
               'weather_code': code ?? 0,
             };
           }).toList();
@@ -427,7 +433,6 @@ class _WeatherScreenState extends State<WeatherScreen>
         final date = DateTime.fromMillisecondsSinceEpoch(f['date'] * 1000);
         final temp = (f['temp'] as num).toDouble();
         final code = f['weather_code'] as int?;
-        final description = f['description'];
 
         return Card(
           color: Colors.white.withOpacity(0.2),
@@ -438,7 +443,7 @@ class _WeatherScreenState extends State<WeatherScreen>
               color: _iconColorFromCode(code),
             ),
             title: Text(
-              '${temp.toStringAsFixed(1)}${_showFahrenheit ? '°F' : '°C'} - $description',
+              '${temp.toStringAsFixed(1)}${_showFahrenheit ? '°F' : '°C'} - ${_localizedDescription(code)}',
               style: const TextStyle(color: Colors.white, fontSize: 16),
             ),
             subtitle: Text(
@@ -584,17 +589,25 @@ class _WeatherScreenState extends State<WeatherScreen>
             SizedBox(height: responsiveSize(12)),
             ElevatedButton.icon(
               onPressed: () {
-                if (_currentCity.isNotEmpty &&
-                    !_favoriteCities.contains(_currentCity)) {
-                  setState(() {
+                if (_currentCity.isEmpty) return;
+
+                setState(() {
+                  if (_favoriteCities.contains(_currentCity)) {
+                    _favoriteCities.remove(_currentCity);
+                  } else {
                     _favoriteCities.add(_currentCity);
-                    _saveFavorites();
-                  });
-                }
+                  }
+                  _saveFavorites();
+                });
               },
               icon: const Icon(Icons.star),
-              label: Text(S.of(context).addToFavorites),
+              label: Text(
+                _favoriteCities.contains(_currentCity)
+                    ? S.of(context).removeFromFavorites
+                    : S.of(context).addToFavorites,
+              ),
             ),
+
             const SizedBox(height: 16),
             _buildForecast(),
           ],

@@ -56,5 +56,6 @@
   "weekdayThu": "Thu",
   "weekdayFri": "Fri",
   "weekdaySat": "Sat",
-  "weekdaySun": "Sun"
+  "weekdaySun": "Sun",
+  "removeFromFavorites": "Remove from Favorites"
 }

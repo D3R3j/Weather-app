@@ -78,6 +78,7 @@ class _WeatherScreenState extends State<WeatherScreen>
   Map<String, dynamic> _extraWeather = {};
   List<Map<String, dynamic>> _forecast = [];
   List<String> _favoriteCities = [];
+  List<String> _recentCities = [];
   bool _showFahrenheit = false;
   bool _notificationsEnabled = false;
   late final AnimationController _animController;
@@ -97,12 +98,18 @@ class _WeatherScreenState extends State<WeatherScreen>
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _favoriteCities = prefs.getStringList('favorites') ?? [];
+      _recentCities = prefs.getStringList('recent') ?? [];
     });
   }
 
   Future<void> _saveFavorites() async {
     final prefs = await SharedPreferences.getInstance();
     prefs.setStringList('favorites', _favoriteCities);
+  }
+
+  Future<void> _saveRecent() async {
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setStringList('recent', _recentCities);
   }
 
   Future<void> _loadSettings() async {
@@ -295,7 +302,6 @@ class _WeatherScreenState extends State<WeatherScreen>
   Future<void> _onCitySubmitted(String city) async {
     if (city.trim().isEmpty) return;
 
-    // Преобразуем первую букву в заглавную
     final formattedCity = city.trim();
     final capitalizedCity =
         formattedCity[0].toUpperCase() +
@@ -304,11 +310,15 @@ class _WeatherScreenState extends State<WeatherScreen>
     setState(() {
       _currentCity = capitalizedCity;
       _error = null;
+      if (!_recentCities.contains(capitalizedCity)) {
+        _recentCities.insert(0, capitalizedCity);
+        if (_recentCities.length > 10) _recentCities.removeLast();
+        _saveRecent();
+      }
     });
 
     await _fetchWeatherForCity(capitalizedCity);
     FocusScope.of(context).unfocus();
-    if (Navigator.canPop(context)) Navigator.pop(context);
   }
 
   Future<void> _fetchWeatherForCity(String city) async {
@@ -338,8 +348,6 @@ class _WeatherScreenState extends State<WeatherScreen>
             'clouds': extra['clouds'],
             'humidity': extra['humidity'],
           };
-
-          // Прогноз с правильной локализацией и числовым значением
           _forecast = forecastData.map((f) {
             final t = (f['temp'] as num).toDouble();
             final code = f['weather_code'] as int?;
@@ -383,49 +391,6 @@ class _WeatherScreenState extends State<WeatherScreen>
     });
   }
 
-  void _showCitySearchModal() {
-    _cityController.text = '';
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Padding(
-        padding: MediaQuery.of(context).viewInsets,
-        child: _buildSearchSheet(),
-      ),
-    );
-  }
-
-  Widget _buildSearchSheet() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withOpacity(0.9),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _cityController,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _onCitySubmitted,
-            decoration: InputDecoration(
-              hintText: S.of(context).enterCity,
-              prefixIcon: const Icon(Icons.search),
-            ),
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: () => _onCitySubmitted(_cityController.text),
-            child: Text(S.of(context).confirm),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildForecast() {
     if (_forecast.isEmpty) return const SizedBox();
     return Column(
@@ -453,90 +418,6 @@ class _WeatherScreenState extends State<WeatherScreen>
           ),
         );
       }).toList(),
-    );
-  }
-
-  Widget _buildDrawer() {
-    return Drawer(
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(S.of(context).changeLanguage),
-              onTap: () {
-                final newLocale =
-                    Localizations.localeOf(context).languageCode == 'en'
-                    ? const Locale('ru')
-                    : const Locale('en');
-                widget.onLocaleChange?.call(newLocale);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.brightness_6),
-              title: Text(S.of(context).toggleTheme),
-              onTap: () {
-                widget.onThemeChange?.call(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? ThemeMode.light
-                      : ThemeMode.dark,
-                );
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.star),
-              title: Text(S.of(context).favorites),
-              onTap: () => _showFavorites(),
-            ),
-            SwitchListTile(
-              title: Text(S.of(context).showFahrenheit),
-              value: _showFahrenheit,
-              onChanged: _toggleTemperatureUnit,
-            ),
-            SwitchListTile(
-              title: Text(S.of(context).enableNotifications),
-              value: _notificationsEnabled,
-              onChanged: (v) => setState(() {
-                _notificationsEnabled = v;
-                _saveSettings();
-              }),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showFavorites() {
-    showModalBottomSheet(
-      context: context,
-      builder: (_) => Container(
-        padding: const EdgeInsets.all(16),
-        child: _favoriteCities.isEmpty
-            ? Center(child: Text(S.of(context).noFavorites))
-            : ListView.builder(
-                itemCount: _favoriteCities.length,
-                itemBuilder: (context, index) {
-                  final city = _favoriteCities[index];
-                  return ListTile(
-                    title: Text(city),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete),
-                      onPressed: () {
-                        setState(() {
-                          _favoriteCities.removeAt(index);
-                          _saveFavorites();
-                        });
-                      },
-                    ),
-                    onTap: () => _onCitySubmitted(city),
-                  );
-                },
-              ),
-      ),
     );
   }
 
@@ -607,7 +488,6 @@ class _WeatherScreenState extends State<WeatherScreen>
                     : S.of(context).addToFavorites,
               ),
             ),
-
             const SizedBox(height: 16),
             _buildForecast(),
           ],
@@ -644,6 +524,125 @@ class _WeatherScreenState extends State<WeatherScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(S.of(context).changeLanguage),
+              onTap: () {
+                final newLocale =
+                    Localizations.localeOf(context).languageCode == 'en'
+                    ? const Locale('ru')
+                    : const Locale('en');
+                widget.onLocaleChange?.call(newLocale);
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.brightness_6),
+              title: Text(S.of(context).toggleTheme),
+              onTap: () {
+                widget.onThemeChange?.call(
+                  Theme.of(context).brightness == Brightness.dark
+                      ? ThemeMode.light
+                      : ThemeMode.dark,
+                );
+                Navigator.pop(context);
+              },
+            ),
+            SwitchListTile(
+              title: Text(S.of(context).showFahrenheit),
+              value: _showFahrenheit,
+              onChanged: _toggleTemperatureUnit,
+            ),
+            SwitchListTile(
+              title: Text(S.of(context).enableNotifications),
+              value: _notificationsEnabled,
+              onChanged: (v) => setState(() {
+                _notificationsEnabled = v;
+                _saveSettings();
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentAndFavorites() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Избранные города
+        if (_favoriteCities.isNotEmpty)
+          Expanded(
+            child: ExpansionTile(
+              title: Text(
+                S.of(context).favorites,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: responsiveSize(18),
+                ),
+              ),
+              children: _favoriteCities.map((city) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: responsiveSize(4),
+                    horizontal: responsiveSize(8),
+                  ),
+                  child: ActionChip(
+                    label: Text(city),
+                    onPressed: () => _onCitySubmitted(city),
+                  ),
+                );
+              }).toList(),
+              backgroundColor: Colors.white.withOpacity(0.1),
+              collapsedBackgroundColor: Colors.white.withOpacity(0.05),
+              tilePadding: EdgeInsets.symmetric(horizontal: responsiveSize(8)),
+            ),
+          ),
+
+        SizedBox(width: responsiveSize(16)),
+
+        // Последние города
+        if (_recentCities.isNotEmpty)
+          Expanded(
+            child: ExpansionTile(
+              title: Text(
+                S.of(context).recentCities,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: responsiveSize(18),
+                ),
+              ),
+              children: _recentCities.take(10).map((city) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: responsiveSize(4),
+                    horizontal: responsiveSize(8),
+                  ),
+                  child: ActionChip(
+                    label: Text(city),
+                    onPressed: () => _onCitySubmitted(city),
+                  ),
+                );
+              }).toList(),
+              backgroundColor: Colors.white.withOpacity(0.1),
+              collapsedBackgroundColor: Colors.white.withOpacity(0.05),
+              tilePadding: EdgeInsets.symmetric(horizontal: responsiveSize(8)),
+            ),
+          ),
+      ],
     );
   }
 
@@ -687,11 +686,30 @@ class _WeatherScreenState extends State<WeatherScreen>
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.white),
-                        onPressed: _showCitySearchModal,
-                      ),
+                      const SizedBox(width: 48),
                     ],
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: responsiveSize(16),
+                    vertical: 8,
+                  ),
+                  child: TextField(
+                    controller: _cityController,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: _onCitySubmitted,
+                    decoration: InputDecoration(
+                      hintText: S.of(context).enterCity,
+                      fillColor: Colors.white.withOpacity(0.2),
+                      filled: true,
+                      prefixIcon: const Icon(Icons.search, color: Colors.white),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
                 Expanded(
@@ -702,24 +720,6 @@ class _WeatherScreenState extends State<WeatherScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                _currentCity.isEmpty
-                                    ? S.of(context).enterCity
-                                    : '${S.of(context).weatherIn} ${cityInPrepositional(_currentCity)}',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: responsiveSize(20),
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ],
-                        ),
                         SizedBox(height: responsiveSize(16)),
                         _buildWeatherCard(),
                         SizedBox(height: responsiveSize(16)),
@@ -744,6 +744,8 @@ class _WeatherScreenState extends State<WeatherScreen>
                               textAlign: TextAlign.center,
                             ),
                           ),
+                        SizedBox(height: responsiveSize(24)),
+                        _buildRecentAndFavorites(),
                         SizedBox(height: responsiveSize(24)),
                       ],
                     ),

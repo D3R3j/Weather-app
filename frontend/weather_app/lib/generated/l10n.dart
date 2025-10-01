@@ -503,6 +503,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Recent cities`
+  String get recentCities {
+    return Intl.message(
+      'Recent cities',
+      name: 'recentCities',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

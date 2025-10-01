@@ -57,5 +57,6 @@
   "weekdayFri": "Fri",
   "weekdaySat": "Sat",
   "weekdaySun": "Sun",
-  "removeFromFavorites": "Remove from Favorites"
+  "removeFromFavorites": "Remove from Favorites",
+  "recentCities": "Recent cities"
 }

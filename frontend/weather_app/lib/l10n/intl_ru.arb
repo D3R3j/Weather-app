@@ -57,5 +57,6 @@
   "weekdayFri": "Пт",
   "weekdaySat": "Сб",
   "weekdaySun": "Вс",
-  "removeFromFavorites": "Удалить из избранного"
+  "removeFromFavorites": "Удалить из избранного",
+  "recentCities": "Недавние города"
 }

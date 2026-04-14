@@ -7,9 +7,16 @@ import 'generated/l10n.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// URL бэкенда — измените при необходимости (напр. для мобильного устройства)
+// =============================================================================
+// КОНФИГУРАЦИЯ И ТОЧКА ВХОДА
+// =============================================================================
+
+/// URL бэкенда — адрес, по которому frontend обращается к backend-серверу.
+/// При развёртывании на мобильном устройстве или удалённом сервере
+/// необходимо изменить этот адрес на актуальный.
 const String _backendUrl = 'http://127.0.0.1:8081';
 
+/// Точка входа в приложение. Запускает виджет [MyApp] через [runApp].
 void main() => runApp(const MyApp());
 
 class MyApp extends StatefulWidget {
@@ -19,6 +26,11 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
+/// Состояние корневого виджета приложения.
+/// Управляет двумя глобальными настройками:
+///   • [_locale] — текущая локаль (английский/русский) для локализации через flutter_localizations.
+///   • [_themeMode] — режим темы (light/dark/system), передаётся в MaterialApp.themeMode.
+/// Методы [setLocale] и [setTheme] вызываются из бокового меню (Drawer) дочернего экрана.
 class _MyAppState extends State<MyApp> {
   Locale _locale = const Locale('en');
   ThemeMode _themeMode = ThemeMode.system;
@@ -33,6 +45,11 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
+    // MaterialApp — корневой виджет с поддержкой Material Design.
+    // Здесь настраиваются:
+    //   • Светлая и тёмная темы (через theme/darkTheme с ColorScheme.fromSeed).
+    //   • Локализация через S.delegate (сгенерированный класс из flutter_gen).
+    //   • Домашний экран — WeatherScreen, которому передаются колбэки смены локали/темы.
     return MaterialApp(
       title: 'Weather App',
       theme: ThemeData(
@@ -66,6 +83,15 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+// =============================================================================
+// ЭКРАН ПОГОДЫ — КОРНЕВОЙ ВИДЖЕТ
+// =============================================================================
+
+/// Главный экран приложения погоды.
+/// Является StatefulWidget, так как содержит множество изменяемых состояний:
+/// текущий город, температура, прогноз, избранное, недавние города и т.д.
+/// Принимает опциональные колбэки [onLocaleChange] и [onThemeChange] для
+/// коммуникации с родительским виджетом MyApp при смене локали или темы.
 class WeatherScreen extends StatefulWidget {
   final Function(Locale)? onLocaleChange;
   final Function(ThemeMode)? onThemeChange;
@@ -76,12 +102,35 @@ class WeatherScreen extends StatefulWidget {
   State<WeatherScreen> createState() => _WeatherScreenState();
 }
 
+/// Состояние экрана погоды. Использует SingleTickerProviderStateMixin для
+/// поддержки анимаций (AnimationController).
+///
+/// УПРАВЛЕНИЕ СОСТОЯНИЕМ:
+/// Все данные хранятся в полях класса и обновляются через setState():
+///   • [_currentCity] — название текущего отображаемого города.
+///   • [_tempCelsius] — температура в Цельсиях (базовое значение от API).
+///   • [_temp] — отображаемая температура (C или F в зависимости от _showFahrenheit).
+///   • [_weatherCode] — WMO-код погоды (определяет иконку, описание, цвета фона).
+///   • [_forecast] — список прогноза на несколько дней.
+///   • [_extraWeather] — дополнительные данные (ветер, давление, влажность, облачность).
+///   • [_favoriteCities] / [_recentCities] — списки избранных и недавних городов.
+///   • [_isLoading] / [_error] — флаги загрузки и ошибки для UI-состояний.
+///
+/// АРХИТЕКТУРА UI:
+/// Экран построен на комбинации Stack + AnimatedPositioned:
+///   • Stack позволяет наложить плавающий заголовок поверх прокручиваемого контента.
+///   • AnimatedPositioned анимирует позицию заголовка: при наличии данных он
+///     прижимается к верху (top: 0), а в начальном состоянии — центрируется по экрану.
+///   • AnimatedGradientBackground обеспечивает плавную смену градиента фона
+///     при изменении погодных условий.
 class _WeatherScreenState extends State<WeatherScreen>
     with SingleTickerProviderStateMixin {
+  // Контроллеры и фокус для поля поиска
   final TextEditingController _cityController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // --- Основные данные о погоде ---
   String _currentCity = '';
   double? _temp;
   double? _tempCelsius;
@@ -89,36 +138,54 @@ class _WeatherScreenState extends State<WeatherScreen>
   bool _isLoading = false;
   String? _error;
   Map<String, dynamic> _extraWeather = {};
+
+  // --- Прогноз и списки городов ---
   List<Map<String, dynamic>> _forecast = [];
   List<String> _favoriteCities = [];
   List<String> _recentCities = [];
+
+  // --- Настройки пользователя ---
   bool _showFahrenheit = false;
   bool _notificationsEnabled = false;
+
+  // --- Анимации ---
+  // _animController управляет появлением карточки текущей погоды (fade-in).
+  // _fadeAnim — кривая анимации с easing для плавного появления.
   late final AnimationController _animController;
   late final Animation<double> _fadeAnim;
 
   @override
   void initState() {
     super.initState();
+    // Инициализация контроллера анимации для fade-in карточки погоды.
+    // Длительность 800мс — достаточно плавно, но не мешает пользователю.
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
+    // Кривая Curves.easeOut — быстрое начало, плавное замедление к концу.
     _fadeAnim = CurvedAnimation(
       parent: _animController,
       curve: Curves.easeOut,
     );
+    // Загрузка данных из SharedPreferences: избранное, недавние города, настройки.
     _loadFavorites();
     _loadSettings();
   }
 
   @override
   void dispose() {
+    // Освобождение ресурсов — обязательный шаг для предотвращения утечек памяти.
     _cityController.dispose();
     _searchFocus.dispose();
     _animController.dispose();
     super.dispose();
   }
+
+  // ─── SharedPreferences: избранное и недавние города ─────────
+  // Данные хранятся в локальном хранилище устройства через пакет shared_preferences.
+  // Это простое key-value хранилище, идеально подходящее для небольших данных
+  // (списки городов, булевы настройки). При перезапуске приложения данные сохраняются.
 
   Future<void> _loadFavorites() async {
     final prefs = await SharedPreferences.getInstance();
@@ -141,6 +208,7 @@ class _WeatherScreenState extends State<WeatherScreen>
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
+      // По умолчанию — Цельсий (false), уведомления отключены.
       _showFahrenheit = prefs.getBool('showFahrenheit') ?? false;
       _notificationsEnabled = prefs.getBool('notifications') ?? false;
     });
@@ -152,8 +220,19 @@ class _WeatherScreenState extends State<WeatherScreen>
     prefs.setBool('notifications', _notificationsEnabled);
   }
 
-  // ─── Weather color theming ────────────────────────────────────
+  // =============================================================================
+  // ЦВЕТОВОЕ ТЕМИРОВАНИЕ ПО ПОГОДНЫМ УСЛОВИЯМ
+  // =============================================================================
+  // Цвета фона и градиента привязаны к WMO-коду погоды (_weatherCode).
+  // Это обеспечивает визуальную связь между погодой за окном и интерфейсом приложения:
+  //   • Ясно → тёплые оранжевые/жёлтые тона
+  //   • Облачно → серые/нейтральные тона
+  //   • Дождь → синие оттенки
+  //   • Снег → светло-голубые/ледяные тона
+  //   • Гроза → тёмно-фиолетовые тона
+  //   • Туман → приглушённые серо-голубые тона
 
+  // Основной цвет градиента (верхняя часть фона)
   Color _primaryColorFromCode(int? code) {
     if (code == null) return const Color(0xFF4A90D9);
     if (code <= 1) return const Color(0xFFF5A623);
@@ -168,6 +247,8 @@ class _WeatherScreenState extends State<WeatherScreen>
     return const Color(0xFF4A90D9);
   }
 
+  // Вторичный цвет градиента (нижняя часть фона) — более насыщенный/тёмный оттенок,
+  // создающий глубину и объём градиента.
   Color _secondaryColorFromCode(int? code) {
     if (code == null) return const Color(0xFF2E86C1);
     if (code <= 1) return const Color(0xFFE74C3C);
@@ -182,6 +263,8 @@ class _WeatherScreenState extends State<WeatherScreen>
     return const Color(0xFF2E86C1);
   }
 
+  // Создаёт LinearGradient из основного и вторичного цветов.
+  // Градиент направлен сверху вниз (topCenter → bottomCenter).
   Gradient _getBackgroundGradientFromCode(int? code) {
     final primary = _primaryColorFromCode(code);
     final secondary = _secondaryColorFromCode(code);
@@ -193,7 +276,9 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
-  // ─── Icons ────────────────────────────────────────────────────
+  // ─── Иконки погоды ────────────────────────────────────────────
+  // Маппинг WMO-кодов на Material Icons. Каждый код соответствует
+  // определённому погодному явлению, и иконка визуально его отражает.
 
   IconData _iconForWeatherCode(int? code) {
     if (code == null) return Icons.wb_sunny_outlined;
@@ -209,7 +294,10 @@ class _WeatherScreenState extends State<WeatherScreen>
     return Icons.wb_sunny_outlined;
   }
 
-  // ─── Localized descriptions ───────────────────────────────────
+  // ─── Локализованные описания погоды ───────────────────────────
+  // Преобразует WMO-код в читаемое описание на текущем языке.
+  // Использует сгенерированный класс S (из flutter_gen) для локализации.
+  // Каждый код (0, 1, 2, 3, 45, 48, 51-99) маппится на строку из .arb-файла.
 
   String _localizedDescription(int? code) {
     if (code == null) return S.of(context).unknown;
@@ -275,12 +363,20 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
-  // ─── Temperature conversion ───────────────────────────────────
+  // ─── Конвертация температуры ──────────────────────────────────
+  // Формула: F = C × 9/5 + 32. Используется при переключении между
+  // Цельсием и Фаренгейтом через _toggleTemperatureUnit.
 
   double _celsiusToFahrenheit(double c) => (c * 9 / 5) + 32;
 
-  // ─── Fetch weather ────────────────────────────────────────────
+  // =============================================================================
+  // ПОЛУЧЕНИЕ ДАННЫХ О ПОГООДЕ
+  // =============================================================================
 
+  /// Обработка отправки города из поисковой строки.
+  /// 1. Убирает пробелы, капитализирует первую букву.
+  /// 2. Обновляет _currentCity и добавляет город в список недавних (с ограничением до 10).
+  /// 3. Запускает fetch-запрос к бэкенду.
   Future<void> _onCitySubmitted(String city) async {
     if (city.trim().isEmpty) return;
     _searchFocus.unfocus();
@@ -303,6 +399,14 @@ class _WeatherScreenState extends State<WeatherScreen>
     await _fetchWeatherForCity(capitalizedCity);
   }
 
+  /// Основной метод для получения погоды с бэкенда.
+  /// Выполняет GET-запрос на $_backendUrl/weather?city=...
+  /// При успешном ответе (200) парсит JSON и обновляет все поля состояния:
+  ///   • _tempCelsius / _temp — температура
+  ///   • _weatherCode — WMO-код для иконок/цветов
+  ///   • _extraWeather — ветер, давление, влажность, облачность
+  ///   • _forecast — список прогноза с конвертацией температур
+  /// После обновления запускает _animController.forward(from: 0) для fade-in анимации.
   Future<void> _fetchWeatherForCity(String city) async {
     setState(() => _isLoading = true);
     try {
@@ -354,6 +458,8 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  /// Переключение между Цельсием и Фаренгейтом.
+  /// Пересчитывает _temp и все температуры в _forecast, сохраняет настройку.
   void _toggleTemperatureUnit(bool value) {
     setState(() {
       _showFahrenheit = value;
@@ -371,6 +477,9 @@ class _WeatherScreenState extends State<WeatherScreen>
     });
   }
 
+  /// Добавление/удаление города в избранное.
+  /// Если город уже в списке — удаляет, иначе — добавляет.
+  /// Результат сохраняется в SharedPreferences.
   void _toggleFavorite() {
     if (_currentCity.isEmpty) return;
     setState(() {
@@ -383,6 +492,8 @@ class _WeatherScreenState extends State<WeatherScreen>
     });
   }
 
+  /// Сброс всех данных экрана к начальному состоянию.
+  /// Очищает текстовое поле, все поля погоды и запускает анимацию заново.
   void _resetState() {
     _cityController.clear();
     setState(() {
@@ -397,8 +508,14 @@ class _WeatherScreenState extends State<WeatherScreen>
     _animController.forward(from: 0);
   }
 
-  // ─── UI Builders ──────────────────────────────────────────────
+  // =============================================================================
+  // UI BUILDER-МЕТОДЫ
+  // =============================================================================
 
+  /// Механизм автодополнения для поисковой строки.
+  /// Берёт текущий текст из _cityController, ищет совпадения в объединённом
+  /// множестве избранных и недавних городов (_favoriteCities + _recentCities).
+  /// Возвращает до 5 результатов — это ограничивает размер выпадающего списка.
   List<String> get _suggestions {
     final query = _cityController.text.trim().toLowerCase();
     if (query.isEmpty) return const [];
@@ -409,6 +526,14 @@ class _WeatherScreenState extends State<WeatherScreen>
         .toList();
   }
 
+  /// Поисковая строка с автодополнением.
+  /// Состоит из двух частей:
+  ///   1. TextField с иконкой поиска, кнопкой очистки и полупрозрачным фоном.
+  ///      При вводе текста вызывает setState() для обновления списка подсказок.
+  ///      При отправке (Enter) вызывает _onCitySubmitted.
+  ///   2. Выпадающий список подсказок — отображается только когда есть совпадения
+  ///      и поле поиска в фокусе. Каждый элемент показывает иконку:
+  ///      звезда для избранных, часы для недавних.
   Widget _buildSearchBar() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -492,6 +617,19 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
+  /// Карточка текущей погоды.
+  /// Отображается только если _temp != null (данные загружены).
+  /// Обёрнута в FadeTransition для анимации появления через _fadeAnim.
+  ///
+  /// Внутри Stack используется для позиционирования кнопки «избранное» (звёздочка)
+  /// в правом верхнем углу карточки через Positioned(top: 12, right: 12).
+  ///
+  /// Содержимое карточки (сверху вниз):
+  ///   • Название города
+  ///   • Иконка погоды в круглом полупрозрачном контейнере
+  ///   • Температура (крупный шрифт 72sp с тонким начертанием)
+  ///   • Описание погоды (локализованное)
+  ///   • Раскрывающийся блок с доп. информацией (ветер, давление, влажность)
   Widget _buildCurrentWeather() {
     if (_temp == null) return const SizedBox.shrink();
 
@@ -584,6 +722,10 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
+  /// Раскрывающийся блок (ExpansionTile) с дополнительной информацией о погоде.
+  /// В свёрнутом виде показывает только иконку «info» и надпись «Подробнее».
+  /// При раскрытии отображает 4 метрики в ряд: ветер, давление, влажность, облачность.
+  /// Каждая метрика содержит иконку, значение и подпись.
   Widget _buildExtraInfoDropdown() {
     final items = [
       _ExtraInfoItem(
@@ -677,6 +819,12 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
+  /// Расширенный раскрывающийся блок с полной информацией о погоде.
+  /// В отличие от компактного _buildExtraInfoDropdown, показывает три строки:
+  ///   1. Скорость ветра + давление
+  ///   2. Влажность + облачность
+  ///   3. «Feels like» (оба юнита) + WMO-код
+  /// Разделитель (Divider) визуально разделяет строки.
   Widget _buildFullDetailsDropdown() {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -840,6 +988,16 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
+  /// Секция прогноза погоды на несколько дней.
+  /// Горизонтальная прокрутка (ListView) с карточками для каждого дня.
+  /// Ширина карточки рассчитывается динамически через LayoutBuilder —
+  /// все карточки равномерно заполняют доступное пространство.
+  ///
+  /// Каждая карточка содержит:
+  ///   • Название дня (локализованное, через _getDayName)
+  ///   • Иконку погоды
+  ///   • Температуру
+  ///   • Краткое описание (обрезается до 2 строк через maxLines + ellipsis)
   Widget _buildForecastSection() {
     if (_forecast.isEmpty) return const SizedBox.shrink();
 
@@ -982,8 +1140,20 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
-  // ─── Drawer ───────────────────────────────────────────────────
+  // =============================================================================
+  // БОКОВОЕ МЕНЮ (DRAWER)
+  // =============================================================================
 
+  /// Боковое меню навигации и настроек.
+  /// Содержит:
+  ///   • Шапку с градиентом, соответствующим текущей погоде.
+  ///   • Переключение языка (EN ↔ RU) — вызывает widget.onLocaleChange.
+  ///   • Переключение темы (light ↔ dark) — вызывает widget.onThemeChange.
+  ///   • Toggle единицы измерения температуры (Цельсий/Фаренгейт).
+  ///   • Toggle уведомлений (заглушка, функционал не реализован).
+  ///   • Список избранных городов (с иконкой звезды).
+  ///   • Список недавних городов (с иконкой часов, можно удалить крестиком).
+  /// При тапе на город из списка — меню закрывается и загружается погода.
   Widget _buildDrawer() {
     return Drawer(
       child: SafeArea(
@@ -1159,8 +1329,30 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
-  // ─── Main build ───────────────────────────────────────────────
+  // =============================================================================
+  // ГЛАВНЫЙ BUILD-МЕТОД ЭКРАНА
+  // =============================================================================
 
+  /// Основной метод построения UI экрана погоды.
+  ///
+  /// АРХИТЕКТУРА LAYOUT:
+  ///   Scaffold {
+  ///     body: AnimatedGradientBackground {
+  ///       SafeArea {
+  ///         Stack {
+  ///           1. Positioned.fill — прокручиваемый контент (загрузка / погода).
+  ///              RefreshIndicator позволяет потянуть вниз для обновления.
+  ///           2. AnimatedPositioned — плавающий заголовок с поиском.
+  ///              Анимируется от центра экрана (когда нет данных) к верху
+  ///              (когда данные загружены). Duration: 600ms, easeInOut.
+  ///         }
+  ///       }
+  ///     }
+  ///     drawer: _buildDrawer()
+  ///   }
+  ///
+  /// АДАПТИВНОСТЬ: через LayoutBuilder максимальная ширина ограничена 600px —
+  /// на широких экранах (планшеты, десктоп) контент центрируется.
   @override
   Widget build(BuildContext context) {
     final hasData = _temp != null;
@@ -1222,7 +1414,11 @@ class _WeatherScreenState extends State<WeatherScreen>
                           ),
                   ),
 
-                  // Floating header — slides from center to top
+                  // Плавающий заголовок — ключевой элемент анимации экрана.
+                  // Использует AnimatedPositioned для перемещения между двумя состояниями:
+                  //   • hasData == false: заголовок по центру экрана (top = (screenHt - 160) * 0.5)
+                  //   • hasData == true:  заголовок прижат к верху (top = 0)
+                  // AnimatedContainer дополнительно анимирует цвет фона.
                   AnimatedPositioned(
                     duration: const Duration(milliseconds: 600),
                     curve: Curves.easeInOut,
@@ -1286,8 +1482,25 @@ class _WeatherScreenState extends State<WeatherScreen>
   }
 }
 
-// ─── Animated gradient background widget ────────────────────────
+// =============================================================================
+// АНИМИРОВАННЫЙ ГРАДИЕНТНЫЙ ФОН
+// =============================================================================
 
+/// Виджет анимированного градиентного фона.
+///
+/// Назначение: обеспечивает плавный crossfade между старым и новым градиентом
+/// при изменении погодных условий (и, соответственно, WMO-кода).
+///
+/// Механизм работы:
+///   • Stack из двух Container: старый градиент (фон) + новый градиент (FadeTransition).
+///   • При обновлении виджета (didUpdateWidget) проверяется, изменился ли градиент.
+///     Если да — сохраняется старый градиент в _oldGradient, и контроллер анимации
+///     перезапускается (forward from 0).
+///   • _controller (1200ms, easeInOut) управляет прозрачностью нового градиента:
+///     он плавно проявляется поверх старого, создавая эффект перехода.
+///
+/// Этот подход позволяет избежать резких скачков цвета при смене города,
+/// где погода может кардинально отличаться (ясно → гроза).
 class AnimatedGradientBackground extends StatefulWidget {
   final Gradient gradient;
   final Widget child;
@@ -1303,6 +1516,10 @@ class AnimatedGradientBackground extends StatefulWidget {
       _AnimatedGradientBackgroundState();
 }
 
+/// Состояние анимированного градиента.
+/// Использует SingleTickerProviderStateMixin для собственного AnimationController.
+/// Важно: этот контроллер НЕ связан с _animController из _WeatherScreenState —
+/// они управляют разными анимациями (фон vs появление карточки).
 class _AnimatedGradientBackgroundState
     extends State<AnimatedGradientBackground>
     with SingleTickerProviderStateMixin {
@@ -1314,6 +1531,8 @@ class _AnimatedGradientBackgroundState
   void initState() {
     super.initState();
     _oldGradient = widget.gradient;
+    // Длительность 1200мс — медленнее, чем появление карточки (800мс),
+    // чтобы фон менялся мягче и не отвлекал.
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -1328,6 +1547,8 @@ class _AnimatedGradientBackgroundState
   @override
   void didUpdateWidget(AnimatedGradientBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Ключевая логика: при изменении градиента не заменяем фон мгновенно,
+    // а запускаем crossfade-анимацию от старого к новому.
     if (oldWidget.gradient != widget.gradient) {
       _oldGradient = oldWidget.gradient;
       _controller.forward(from: 0);
@@ -1342,6 +1563,9 @@ class _AnimatedGradientBackgroundState
 
   @override
   Widget build(BuildContext context) {
+    // Stack: нижний слой — старый градиент (полная прозрачность),
+    //        верхний слой — новый градиент (FadeTransition, opacity от 0 до 1),
+    //        сверху — дочерний виджет (контент экрана).
     return Stack(
       children: [
         Container(
@@ -1363,8 +1587,12 @@ class _AnimatedGradientBackgroundState
   }
 }
 
-// ─── Extra info item model ──────────────────────────────────────
+// =============================================================================
+// МОДЕЛЬ ДАННЫХ
+// =============================================================================
 
+/// Внутренняя модель для элемента раскрывающегося списка доп. информации.
+/// Содержит иконку, название метрики и её значение (например: "12 м/с").
 class _ExtraInfoItem {
   final IconData icon;
   final String label;

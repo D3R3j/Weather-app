@@ -1,0 +1,10 @@
+.env
+*.swp
+*.swo
+*~
+.DS_Store
+.idea/
+.vscode/
+
+.qwen/
+gha-creds-*.json

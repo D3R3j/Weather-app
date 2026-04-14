@@ -513,6 +513,36 @@ class S {
       args: [],
     );
   }
+
+  /// `m/s`
+  String get metersPerSecond {
+    return Intl.message('m/s', name: 'metersPerSecond', desc: '', args: []);
+  }
+
+  /// `hPa`
+  String get hectopascals {
+    return Intl.message('hPa', name: 'hectopascals', desc: '', args: []);
+  }
+
+  /// `5-Day Forecast`
+  String get forecastTitle {
+    return Intl.message(
+      '5-Day Forecast',
+      name: 'forecastTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full Weather Details`
+  String get fullDetails {
+    return Intl.message(
+      'Full Weather Details',
+      name: 'fullDetails',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

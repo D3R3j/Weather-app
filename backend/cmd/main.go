@@ -3,13 +3,19 @@ package main
 import (
 	"backend/server"
 	"log"
+	"os"
 
 	"github.com/joho/godotenv"
 )
 
 func main() {
 	// Загружаем переменные окружения из .env
-	if err := godotenv.Load(); err != nil {
+	// Ищем .env рядом с бинарником и на уровень выше
+	envPath := ".env"
+	if _, err := os.Stat(envPath); os.IsNotExist(err) {
+		envPath = "../.env"
+	}
+	if err := godotenv.Load(envPath); err != nil {
 		log.Printf("Warning: .env file not found or could not be loaded: %v", err)
 	}
 

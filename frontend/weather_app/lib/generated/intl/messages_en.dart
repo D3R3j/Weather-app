@@ -37,6 +37,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "enterCity": MessageLookupByLibrary.simpleMessage("Enter city name"),
     "favorites": MessageLookupByLibrary.simpleMessage("Favorites"),
     "fog": MessageLookupByLibrary.simpleMessage("Fog"),
+    "forecastTitle": MessageLookupByLibrary.simpleMessage("5-Day Forecast"),
     "freezingDrizzleDense": MessageLookupByLibrary.simpleMessage(
       "Dense Freezing Drizzle",
     ),
@@ -49,12 +50,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "freezingRainLight": MessageLookupByLibrary.simpleMessage(
       "Light Freezing Rain",
     ),
+    "fullDetails": MessageLookupByLibrary.simpleMessage("Full Weather Details"),
+    "hectopascals": MessageLookupByLibrary.simpleMessage("hPa"),
     "humidity": MessageLookupByLibrary.simpleMessage("Humidity"),
     "invalidFormat": MessageLookupByLibrary.simpleMessage(
       "Invalid data format",
     ),
     "less": MessageLookupByLibrary.simpleMessage("Less"),
     "mainlyClear": MessageLookupByLibrary.simpleMessage("Mainly Clear"),
+    "metersPerSecond": MessageLookupByLibrary.simpleMessage("m/s"),
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "networkError": MessageLookupByLibrary.simpleMessage("Network error"),
     "noFavorites": MessageLookupByLibrary.simpleMessage("No favorite cities"),

@@ -7,6 +7,9 @@ import 'generated/l10n.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// URL бэкенда — измените при необходимости (напр. для мобильного устройства)
+const String _backendUrl = 'http://127.0.0.1:8081';
+
 void main() => runApp(const MyApp());
 
 class MyApp extends StatefulWidget {
@@ -34,9 +37,20 @@ class _MyAppState extends State<MyApp> {
       title: 'Weather App',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blueAccent),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF5C9BF0),
+          brightness: Brightness.light,
+        ),
+        fontFamily: '.SF Pro Display',
       ),
-      darkTheme: ThemeData.dark(useMaterial3: true),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF5C9BF0),
+          brightness: Brightness.dark,
+        ),
+        fontFamily: '.SF Pro Display',
+      ),
       themeMode: _themeMode,
       locale: _locale,
       supportedLocales: S.delegate.supportedLocales,
@@ -65,8 +79,8 @@ class WeatherScreen extends StatefulWidget {
 class _WeatherScreenState extends State<WeatherScreen>
     with SingleTickerProviderStateMixin {
   final TextEditingController _cityController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final Random _random = Random();
 
   String _currentCity = '';
   double? _temp;
@@ -74,7 +88,6 @@ class _WeatherScreenState extends State<WeatherScreen>
   int? _weatherCode;
   bool _isLoading = false;
   String? _error;
-  bool _showMoreDetails = false;
   Map<String, dynamic> _extraWeather = {};
   List<Map<String, dynamic>> _forecast = [];
   List<String> _favoriteCities = [];
@@ -82,16 +95,29 @@ class _WeatherScreenState extends State<WeatherScreen>
   bool _showFahrenheit = false;
   bool _notificationsEnabled = false;
   late final AnimationController _animController;
+  late final Animation<double> _fadeAnim;
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..forward();
+      duration: const Duration(milliseconds: 800),
+    );
+    _fadeAnim = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOut,
+    );
     _loadFavorites();
     _loadSettings();
+  }
+
+  @override
+  void dispose() {
+    _cityController.dispose();
+    _searchFocus.dispose();
+    _animController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadFavorites() async {
@@ -126,111 +152,64 @@ class _WeatherScreenState extends State<WeatherScreen>
     prefs.setBool('notifications', _notificationsEnabled);
   }
 
-  double responsiveSize(double size) {
-    final width = MediaQuery.of(context).size.width;
-    final height = MediaQuery.of(context).size.height;
-    final scale = sqrt(width * height) / sqrt(400 * 800);
-    return size * scale;
+  // ─── Weather color theming ────────────────────────────────────
+
+  Color _primaryColorFromCode(int? code) {
+    if (code == null) return const Color(0xFF4A90D9);
+    if (code <= 1) return const Color(0xFFF5A623);
+    if (code <= 3) return const Color(0xFF7F8C8D);
+    if ((code >= 51 && code <= 57) ||
+        (code >= 61 && code <= 67) ||
+        (code >= 80 && code <= 82)) return const Color(0xFF3498DB);
+    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86))
+      return const Color(0xFFAED6F1);
+    if (code >= 95) return const Color(0xFF6C3483);
+    if (code == 45 || code == 48) return const Color(0xFF85929E);
+    return const Color(0xFF4A90D9);
   }
 
-  String cityInPrepositional(String city) {
-    if (city.isEmpty) return city;
-    final lower = city.toLowerCase();
-    if (lower.endsWith('а') || lower.endsWith('я') || lower.endsWith('ь')) {
-      return city.substring(0, city.length - 1) + 'е';
-    } else if (lower.endsWith('о') ||
-        lower.endsWith('е') ||
-        lower.endsWith('и') ||
-        lower.endsWith('ы')) {
-      return city;
-    } else {
-      return city + 'е';
-    }
+  Color _secondaryColorFromCode(int? code) {
+    if (code == null) return const Color(0xFF2E86C1);
+    if (code <= 1) return const Color(0xFFE74C3C);
+    if (code <= 3) return const Color(0xFF2C3E50);
+    if ((code >= 51 && code <= 57) ||
+        (code >= 61 && code <= 67) ||
+        (code >= 80 && code <= 82)) return const Color(0xFF1A5276);
+    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86))
+      return const Color(0xFF5DADE2);
+    if (code >= 95) return const Color(0xFF4A235A);
+    if (code == 45 || code == 48) return const Color(0xFF2C3E50);
+    return const Color(0xFF2E86C1);
   }
 
   Gradient _getBackgroundGradientFromCode(int? code) {
-    if (code == null)
-      return const LinearGradient(
-        colors: [Color(0xFF87CEEB), Color(0xFF4682B4)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    if (code <= 1)
-      return const LinearGradient(
-        colors: [Color(0xFFFFCF67), Color(0xFFFF6B6B)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    if (code <= 3)
-      return const LinearGradient(
-        colors: [Color(0xFFB0BEC5), Color(0xFF455A64)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    if ((code >= 51 && code <= 57) ||
-        (code >= 61 && code <= 67) ||
-        (code >= 80 && code <= 82)) {
-      return const LinearGradient(
-        colors: [Color(0xFF90CAF9), Color(0xFF1976D2)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    }
-    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) {
-      return const LinearGradient(
-        colors: [Color(0xFFE3F2FD), Color(0xFF90CAF9)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    }
-    if (code >= 95)
-      return const LinearGradient(
-        colors: [Color(0xFF4A148C), Color(0xFF880E4F)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    if (code == 45 || code == 48)
-      return const LinearGradient(
-        colors: [Color(0xFF78909C), Color(0xFF455A64)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
-    return const LinearGradient(
-      colors: [Color(0xFF87CEEB), Color(0xFF4682B4)],
+    final primary = _primaryColorFromCode(code);
+    final secondary = _secondaryColorFromCode(code);
+    return LinearGradient(
+      colors: [primary, secondary],
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
+      stops: const [0.0, 1.0],
     );
   }
 
+  // ─── Icons ────────────────────────────────────────────────────
+
   IconData _iconForWeatherCode(int? code) {
-    if (code == null) return Icons.wb_sunny;
-    if (code <= 1) return Icons.wb_sunny;
-    if (code <= 3) return Icons.cloud;
+    if (code == null) return Icons.wb_sunny_outlined;
+    if (code <= 1) return Icons.wb_sunny_outlined;
+    if (code <= 3) return Icons.cloud_outlined;
     if ((code >= 51 && code <= 57) ||
         (code >= 61 && code <= 67) ||
-        (code >= 80 && code <= 82))
-      return Icons.umbrella;
+        (code >= 80 && code <= 82)) return Icons.water_drop_outlined;
     if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86))
-      return Icons.ac_unit;
-    if (code >= 95) return Icons.flash_on;
-    if (code == 45 || code == 48) return Icons.cloud_queue;
-    return Icons.wb_sunny;
+      return Icons.ac_unit_outlined;
+    if (code >= 95) return Icons.thunderstorm_outlined;
+    if (code == 45 || code == 48) return Icons.cloud_queue_outlined;
+    return Icons.wb_sunny_outlined;
   }
 
-  Color _iconColorFromCode(int? code) {
-    if (code == null) return Colors.yellow.shade600;
-    if (code <= 1) return Colors.yellow.shade600;
-    if (code <= 3) return Colors.grey.shade700;
-    if ((code >= 51 && code <= 57) ||
-        (code >= 61 && code <= 67) ||
-        (code >= 80 && code <= 82))
-      return Colors.blue.shade400;
-    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86))
-      return Colors.blue.shade200;
-    if (code >= 95) return Colors.deepPurple.shade300;
-    if (code == 45 || code == 48) return Colors.grey.shade500;
-    return Colors.yellow.shade600;
-  }
+  // ─── Localized descriptions ───────────────────────────────────
 
   String _localizedDescription(int? code) {
     if (code == null) return S.of(context).unknown;
@@ -296,11 +275,15 @@ class _WeatherScreenState extends State<WeatherScreen>
     }
   }
 
+  // ─── Temperature conversion ───────────────────────────────────
+
   double _celsiusToFahrenheit(double c) => (c * 9 / 5) + 32;
-  double _fahrenheitToCelsius(double f) => (f - 32) * 5 / 9;
+
+  // ─── Fetch weather ────────────────────────────────────────────
 
   Future<void> _onCitySubmitted(String city) async {
     if (city.trim().isEmpty) return;
+    _searchFocus.unfocus();
 
     final formattedCity = city.trim();
     final capitalizedCity =
@@ -318,7 +301,6 @@ class _WeatherScreenState extends State<WeatherScreen>
     });
 
     await _fetchWeatherForCity(capitalizedCity);
-    FocusScope.of(context).unfocus();
   }
 
   Future<void> _fetchWeatherForCity(String city) async {
@@ -326,7 +308,7 @@ class _WeatherScreenState extends State<WeatherScreen>
     try {
       final response = await http.get(
         Uri.parse(
-          'http://127.0.0.1:8081/weather?city=${Uri.encodeComponent(city)}',
+          '$_backendUrl/weather?city=${Uri.encodeComponent(city)}',
         ),
       );
       if (response.statusCode == 200) {
@@ -360,15 +342,13 @@ class _WeatherScreenState extends State<WeatherScreen>
           }).toList();
 
           _error = null;
-          _showMoreDetails = false;
         });
+        _animController.forward(from: 0);
       } else {
-        setState(
-          () => _error = '${S.of(context).serverError}: ${response.statusCode}',
-        );
+        setState(() => _error = S.of(context).serverError);
       }
     } catch (e) {
-      setState(() => _error = '${S.of(context).networkError}: $e');
+      setState(() => _error = S.of(context).networkError);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -391,184 +371,411 @@ class _WeatherScreenState extends State<WeatherScreen>
     });
   }
 
-  Widget _buildForecast() {
-    if (_forecast.isEmpty) return const SizedBox();
-    return Column(
-      children: _forecast.map((f) {
-        final date = DateTime.fromMillisecondsSinceEpoch(f['date'] * 1000);
-        final temp = (f['temp'] as num).toDouble();
-        final code = f['weather_code'] as int?;
+  void _toggleFavorite() {
+    if (_currentCity.isEmpty) return;
+    setState(() {
+      if (_favoriteCities.contains(_currentCity)) {
+        _favoriteCities.remove(_currentCity);
+      } else {
+        _favoriteCities.add(_currentCity);
+      }
+      _saveFavorites();
+    });
+  }
 
-        return Card(
-          color: Colors.white.withOpacity(0.2),
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          child: ListTile(
-            leading: Icon(
-              _iconForWeatherCode(code),
-              color: _iconColorFromCode(code),
+  void _resetState() {
+    _cityController.clear();
+    setState(() {
+      _currentCity = '';
+      _temp = null;
+      _tempCelsius = null;
+      _weatherCode = null;
+      _error = null;
+      _extraWeather = {};
+      _forecast = [];
+    });
+    _animController.forward(from: 0);
+  }
+
+  // ─── UI Builders ──────────────────────────────────────────────
+
+  List<String> get _suggestions {
+    final query = _cityController.text.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+    final all = <String>{..._favoriteCities, ..._recentCities};
+    return all
+        .where((c) => c.toLowerCase().contains(query))
+        .take(5)
+        .toList();
+  }
+
+  Widget _buildSearchBar() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          TextField(
+            controller: _cityController,
+            focusNode: _searchFocus,
+            textInputAction: TextInputAction.search,
+            onSubmitted: _onCitySubmitted,
+            onChanged: (_) => setState(() {}),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
             ),
-            title: Text(
-              '${temp.toStringAsFixed(1)}${_showFahrenheit ? '°F' : '°C'} - ${_localizedDescription(code)}',
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-            ),
-            subtitle: Text(
-              '${date.day}.${date.month}.${date.year}',
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            decoration: InputDecoration(
+              hintText: S.of(context).enterCity,
+              hintStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
+              filled: true,
+              fillColor: Colors.white.withOpacity(0.15),
+              prefixIcon: const Icon(Icons.search, color: Colors.white70),
+              suffixIcon: _cityController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear, color: Colors.white70),
+                      onPressed: _resetState,
+                    )
+                  : null,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.2)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.4)),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
             ),
           ),
-        );
-      }).toList(),
+          if (_suggestions.isNotEmpty && _searchFocus.hasFocus)
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white.withOpacity(0.15)),
+              ),
+              child: Column(
+                children: _suggestions.map((city) {
+                  final isFav = _favoriteCities.contains(city);
+                  return Material(
+                    color: Colors.transparent,
+                    child: ListTile(
+                      leading: Icon(
+                        isFav ? Icons.star : Icons.history,
+                        color: isFav ? Colors.amber : Colors.white70,
+                        size: 20,
+                      ),
+                      title: Text(
+                        city,
+                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                      onTap: () {
+                        _cityController.text = city;
+                        _onCitySubmitted(city);
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
-  Widget _buildWeatherCard() {
-    if (_temp == null) return const SizedBox();
-    return AnimatedBuilder(
-      animation: _animController,
-      builder: (context, child) =>
-          Opacity(opacity: _animController.value, child: child),
-      child: Container(
-        padding: EdgeInsets.all(responsiveSize(20)),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.2),
-          borderRadius: BorderRadius.circular(responsiveSize(20)),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              _iconForWeatherCode(_weatherCode),
-              color: _iconColorFromCode(_weatherCode),
-              size: responsiveSize(64),
-            ),
-            SizedBox(height: responsiveSize(8)),
-            Text(
-              '${_temp?.toStringAsFixed(1)}${_showFahrenheit ? '°F' : '°C'}',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: responsiveSize(42),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: responsiveSize(4)),
-            Text(
-              _localizedDescription(_weatherCode),
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: responsiveSize(18),
-              ),
-            ),
-            SizedBox(height: responsiveSize(16)),
-            if (_extraWeather.isNotEmpty)
-              FilledButton(
-                onPressed: () =>
-                    setState(() => _showMoreDetails = !_showMoreDetails),
-                child: Text(
-                  _showMoreDetails ? S.of(context).less : S.of(context).more,
-                ),
-              ),
-            if (_showMoreDetails) _buildExtraInfo(),
-            SizedBox(height: responsiveSize(12)),
-            ElevatedButton.icon(
-              onPressed: () {
-                if (_currentCity.isEmpty) return;
+  Widget _buildCurrentWeather() {
+    if (_temp == null) return const SizedBox.shrink();
 
-                setState(() {
-                  if (_favoriteCities.contains(_currentCity)) {
-                    _favoriteCities.remove(_currentCity);
-                  } else {
-                    _favoriteCities.add(_currentCity);
-                  }
-                  _saveFavorites();
-                });
-              },
-              icon: const Icon(Icons.star),
-              label: Text(
-                _favoriteCities.contains(_currentCity)
-                    ? S.of(context).removeFromFavorites
-                    : S.of(context).addToFavorites,
+    return FadeTransition(
+      opacity: _fadeAnim,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: Colors.white.withOpacity(0.15)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  // City name
+                  if (_currentCity.isNotEmpty)
+                    Text(
+                      _currentCity,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  if (_currentCity.isNotEmpty) const SizedBox(height: 12),
+
+                  // Weather icon
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _iconForWeatherCode(_weatherCode),
+                      size: 64,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Temperature
+                  Text(
+                    '${_temp?.toStringAsFixed(1)}°',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 72,
+                      fontWeight: FontWeight.w200,
+                      letterSpacing: -2,
+                    ),
+                  ),
+
+                  // Description
+                  Text(
+                    _localizedDescription(_weatherCode),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.85),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Extra info collapsible (compact)
+                  _buildExtraInfoDropdown(),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            _buildForecast(),
+            // Favorite button — top-right corner
+            Positioned(
+              top: 12,
+              right: 12,
+              child: _buildFavoriteButton(),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildExtraInfo() {
-    return Container(
-      margin: EdgeInsets.only(top: responsiveSize(12)),
-      padding: EdgeInsets.all(responsiveSize(12)),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(12),
+  Widget _buildExtraInfoDropdown() {
+    final items = [
+      _ExtraInfoItem(
+        icon: Icons.air_outlined,
+        label: S.of(context).windSpeed,
+        value: '${_extraWeather['wind_speed']} ${S.of(context).metersPerSecond}',
       ),
-      child: Column(
+      _ExtraInfoItem(
+        icon: Icons.speed_outlined,
+        label: S.of(context).pressure,
+        value: '${_extraWeather['pressure']} ${S.of(context).hectopascals}',
+      ),
+      _ExtraInfoItem(
+        icon: Icons.water_drop_outlined,
+        label: S.of(context).humidity,
+        value: '${_extraWeather['humidity']}%',
+      ),
+      _ExtraInfoItem(
+        icon: Icons.cloud_outlined,
+        label: S.of(context).cloudiness,
+        value: '${_extraWeather['clouds']}%',
+      ),
+    ];
+
+    return Theme(
+      data: Theme.of(context).copyWith(
+        dividerColor: Colors.transparent,
+        splashColor: Colors.white.withOpacity(0.05),
+        hoverColor: Colors.white.withOpacity(0.05),
+      ),
+      child: ExpansionTile(
+        leading: const Icon(Icons.info_outline, color: Colors.white70, size: 20),
+        title: Text(
+          S.of(context).more,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        collapsedBackgroundColor: Colors.white.withOpacity(0.08),
+        backgroundColor: Colors.white.withOpacity(0.1),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
+        collapsedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
+        iconColor: Colors.white,
         children: [
-          Text(
-            '${S.of(context).windSpeed}: ${_extraWeather['wind_speed']} м/с',
-            style: TextStyle(color: Colors.white, fontSize: responsiveSize(16)),
-          ),
-          Text(
-            '${S.of(context).pressure}: ${_extraWeather['pressure']} гПа',
-            style: TextStyle(color: Colors.white, fontSize: responsiveSize(16)),
-          ),
-          Text(
-            '${S.of(context).cloudiness}: ${_extraWeather['clouds']}%',
-            style: TextStyle(color: Colors.white, fontSize: responsiveSize(16)),
-          ),
-          Text(
-            '${S.of(context).humidity}: ${_extraWeather['humidity']}%',
-            style: TextStyle(color: Colors.white, fontSize: responsiveSize(16)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: items.map((item) {
+                return Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(item.icon,
+                          color: Colors.white.withOpacity(0.7), size: 22),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.value,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.label,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.5),
+                          fontSize: 10,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDrawer() {
-    return Drawer(
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+  Widget _buildFullDetailsDropdown() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          dividerColor: Colors.transparent,
+          splashColor: Colors.white.withOpacity(0.05),
+          hoverColor: Colors.white.withOpacity(0.05),
+        ),
+        child: ExpansionTile(
+          leading: const Icon(Icons.list_alt, color: Colors.white70, size: 24),
+          title: Text(
+            S.of(context).fullDetails,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          subtitle: Text(
+            '${_currentCity} — ${_localizedDescription(_weatherCode)}',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.6),
+              fontSize: 12,
+            ),
+          ),
+          collapsedBackgroundColor: Colors.transparent,
+          backgroundColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide.none,
+          ),
+          collapsedShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide.none,
+          ),
+          iconColor: Colors.white,
           children: [
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(S.of(context).changeLanguage),
-              onTap: () {
-                final newLocale =
-                    Localizations.localeOf(context).languageCode == 'en'
-                    ? const Locale('ru')
-                    : const Locale('en');
-                widget.onLocaleChange?.call(newLocale);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.brightness_6),
-              title: Text(S.of(context).toggleTheme),
-              onTap: () {
-                widget.onThemeChange?.call(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? ThemeMode.light
-                      : ThemeMode.dark,
-                );
-                Navigator.pop(context);
-              },
-            ),
-            SwitchListTile(
-              title: Text(S.of(context).showFahrenheit),
-              value: _showFahrenheit,
-              onChanged: _toggleTemperatureUnit,
-            ),
-            SwitchListTile(
-              title: Text(S.of(context).enableNotifications),
-              value: _notificationsEnabled,
-              onChanged: (v) => setState(() {
-                _notificationsEnabled = v;
-                _saveSettings();
-              }),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                children: [
+                  // Row 1: Wind & Pressure
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildDetailItem(
+                        Icons.air_outlined,
+                        S.of(context).windSpeed,
+                        '${_extraWeather['wind_speed']} ${S.of(context).metersPerSecond}',
+                      ),
+                      _buildDetailItem(
+                        Icons.speed_outlined,
+                        S.of(context).pressure,
+                        '${_extraWeather['pressure']} ${S.of(context).hectopascals}',
+                      ),
+                    ],
+                  ),
+                  const Divider(color: Colors.white24, height: 24),
+                  // Row 2: Humidity & Clouds
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildDetailItem(
+                        Icons.water_drop_outlined,
+                        S.of(context).humidity,
+                        '${_extraWeather['humidity']}%',
+                      ),
+                      _buildDetailItem(
+                        Icons.cloud_outlined,
+                        S.of(context).cloudiness,
+                        '${_extraWeather['clouds']}%',
+                      ),
+                    ],
+                  ),
+                  const Divider(color: Colors.white24, height: 24),
+                  // Row 3: Feels like & Weather code
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildDetailItem(
+                        Icons.thermostat_outlined,
+                        'Feels like',
+                        '${_tempCelsius?.toStringAsFixed(1)}°C / ${_celsiusToFahrenheit(_tempCelsius!).toStringAsFixed(1)}°F',
+                      ),
+                      _buildDetailItem(
+                        Icons.info_outline,
+                        'WMO Code',
+                        '${_weatherCode ?? 0}',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -576,186 +783,592 @@ class _WeatherScreenState extends State<WeatherScreen>
     );
   }
 
-  Widget _buildRecentAndFavorites() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildDetailItem(IconData icon, String label, String value) {
+    return Expanded(
+      child: Column(
+        children: [
+          Icon(icon, color: Colors.white.withOpacity(0.7), size: 24),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.5),
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFavoriteButton() {
+    final isFav = _favoriteCities.contains(_currentCity);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _toggleFavorite,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: isFav
+                ? Colors.amber.withOpacity(0.25)
+                : Colors.white.withOpacity(0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isFav
+                  ? Colors.amber.withOpacity(0.4)
+                  : Colors.white.withOpacity(0.12),
+            ),
+          ),
+          child: Icon(
+            isFav ? Icons.star : Icons.star_border,
+            color: isFav ? Colors.amber : Colors.white70,
+            size: 20,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildForecastSection() {
+    if (_forecast.isEmpty) return const SizedBox.shrink();
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Избранные города
-        if (_favoriteCities.isNotEmpty)
-          Expanded(
-            child: ExpansionTile(
-              title: Text(
-                S.of(context).favorites,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: responsiveSize(18),
-                ),
-              ),
-              children: _favoriteCities.map((city) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: responsiveSize(4),
-                    horizontal: responsiveSize(8),
-                  ),
-                  child: ActionChip(
-                    label: Text(city),
-                    onPressed: () => _onCitySubmitted(city),
-                  ),
-                );
-              }).toList(),
-              backgroundColor: Colors.white.withOpacity(0.1),
-              collapsedBackgroundColor: Colors.white.withOpacity(0.05),
-              tilePadding: EdgeInsets.symmetric(horizontal: responsiveSize(8)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text(
+            S.of(context).forecastTitle,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.3,
             ),
           ),
+        ),
+        SizedBox(
+          height: 150,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final cardCount = _forecast.length;
+              final gap = 6.0;
+              final padding = 16.0;
+              final totalGaps = (cardCount - 1) * gap + padding * 2;
+              final cardWidth =
+                  (constraints.maxWidth - totalGaps) / cardCount;
 
-        SizedBox(width: responsiveSize(16)),
+              return ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: _forecast.length,
+                itemBuilder: (context, index) {
+                  final f = _forecast[index];
+                  final date =
+                      DateTime.fromMillisecondsSinceEpoch(f['date'] * 1000);
+                  final temp = (f['temp'] as num).toDouble();
+                  final code = f['weather_code'] as int?;
+                  final dayName = _getDayName(date);
 
-        // Последние города
-        if (_recentCities.isNotEmpty)
-          Expanded(
-            child: ExpansionTile(
-              title: Text(
-                S.of(context).recentCities,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: responsiveSize(18),
-                ),
-              ),
-              children: _recentCities.take(10).map((city) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: responsiveSize(4),
-                    horizontal: responsiveSize(8),
-                  ),
-                  child: ActionChip(
-                    label: Text(city),
-                    onPressed: () => _onCitySubmitted(city),
-                  ),
-                );
-              }).toList(),
-              backgroundColor: Colors.white.withOpacity(0.1),
-              collapsedBackgroundColor: Colors.white.withOpacity(0.05),
-              tilePadding: EdgeInsets.symmetric(horizontal: responsiveSize(8)),
-            ),
+                  return Container(
+                    width: cardWidth,
+                    margin: EdgeInsets.only(
+                      right: index == cardCount - 1 ? 0 : gap / 2,
+                      left: index == 0 ? 0 : gap / 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          dayName,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Icon(
+                          _iconForWeatherCode(code),
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${temp.toStringAsFixed(0)}°',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            _localizedDescription(code),
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.6),
+                              fontSize: 10,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
           ),
+        ),
       ],
     );
   }
 
+  String _getDayName(DateTime date) {
+    final weekdays = [
+      S.of(context).weekdaySun,
+      S.of(context).weekdayMon,
+      S.of(context).weekdayTue,
+      S.of(context).weekdayWed,
+      S.of(context).weekdayThu,
+      S.of(context).weekdayFri,
+      S.of(context).weekdaySat,
+    ];
+    return weekdays[date.weekday % 7];
+  }
+
+  Widget _buildErrorState() {
+    if (_error == null) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.red.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.red.withOpacity(0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: Colors.redAccent, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _error!,
+              style: const TextStyle(color: Colors.white, fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Drawer ───────────────────────────────────────────────────
+
+  Widget _buildDrawer() {
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Header
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    _primaryColorFromCode(_weatherCode),
+                    _secondaryColorFromCode(_weatherCode),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.cloud_outlined,
+                    color: Colors.white,
+                    size: 40,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    S.of(context).appTitle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  // Language
+                  ListTile(
+                    leading: const Icon(Icons.language),
+                    title: Text(S.of(context).changeLanguage),
+                    trailing: Text(
+                      Localizations.localeOf(context).languageCode.toUpperCase(),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onTap: () {
+                      final newLocale =
+                          Localizations.localeOf(context).languageCode == 'en'
+                              ? const Locale('ru')
+                              : const Locale('en');
+                      widget.onLocaleChange?.call(newLocale);
+                      Navigator.pop(context);
+                    },
+                  ),
+
+                  // Theme
+                  ListTile(
+                    leading: const Icon(Icons.brightness_6),
+                    title: Text(S.of(context).toggleTheme),
+                    trailing: Icon(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? Icons.dark_mode
+                          : Icons.light_mode,
+                    ),
+                    onTap: () {
+                      widget.onThemeChange?.call(
+                        Theme.of(context).brightness == Brightness.dark
+                            ? ThemeMode.light
+                            : ThemeMode.dark,
+                      );
+                      Navigator.pop(context);
+                    },
+                  ),
+
+                  const Divider(height: 1),
+
+                  // Fahrenheit toggle
+                  SwitchListTile(
+                    title: Text(S.of(context).showFahrenheit),
+                    value: _showFahrenheit,
+                    onChanged: _toggleTemperatureUnit,
+                    secondary: const Icon(Icons.thermostat),
+                  ),
+
+                  // Notifications (TODO)
+                  SwitchListTile(
+                    title: Text(S.of(context).enableNotifications),
+                    value: _notificationsEnabled,
+                    onChanged: (v) => setState(() {
+                      _notificationsEnabled = v;
+                      _saveSettings();
+                    }),
+                    secondary: const Icon(Icons.notifications_none),
+                  ),
+
+                  const Divider(height: 1),
+
+                  // Favorite cities
+                  if (_favoriteCities.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text(
+                        S.of(context).favorites,
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    ..._favoriteCities.map((city) {
+                      return ListTile(
+                        leading: const Icon(Icons.star, size: 20, color: Colors.amber),
+                        title: Text(city, style: const TextStyle(fontSize: 14)),
+                        dense: true,
+                        onTap: () {
+                          Navigator.pop(context);
+                          _cityController.text = city;
+                          _onCitySubmitted(city);
+                        },
+                      );
+                    }),
+                  ],
+
+                  // Recent cities
+                  if (_recentCities.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text(
+                        S.of(context).recentCities,
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    ..._recentCities.take(8).map((city) {
+                      return ListTile(
+                        leading: const Icon(Icons.history, size: 20),
+                        title: Text(city, style: const TextStyle(fontSize: 14)),
+                        dense: true,
+                        trailing: IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            setState(() {
+                              _recentCities.remove(city);
+                              _saveRecent();
+                            });
+                          },
+                        ),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _cityController.text = city;
+                          _onCitySubmitted(city);
+                        },
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── Main build ───────────────────────────────────────────────
+
   @override
   Widget build(BuildContext context) {
-    final gradient = _getBackgroundGradientFromCode(_weatherCode);
+    final hasData = _temp != null;
+    final screenHt = MediaQuery.of(context).size.height;
 
     return Scaffold(
       key: _scaffoldKey,
       extendBodyBehindAppBar: true,
       drawer: _buildDrawer(),
-      body: Stack(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 800),
-            decoration: BoxDecoration(gradient: gradient),
-            width: double.infinity,
-            height: double.infinity,
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: responsiveSize(16),
-                    vertical: responsiveSize(12),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.menu, color: Colors.white),
-                        onPressed: () =>
-                            _scaffoldKey.currentState?.openDrawer(),
-                      ),
-                      Text(
-                        S.of(context).appTitle,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: responsiveSize(20),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: responsiveSize(16),
-                    vertical: 8,
-                  ),
-                  child: TextField(
-                    controller: _cityController,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: _onCitySubmitted,
-                    decoration: InputDecoration(
-                      hintText: S.of(context).enterCity,
-                      fillColor: Colors.white.withOpacity(0.2),
-                      filled: true,
-                      prefixIcon: const Icon(Icons.search, color: Colors.white),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: responsiveSize(16),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(height: responsiveSize(16)),
-                        _buildWeatherCard(),
-                        SizedBox(height: responsiveSize(16)),
-                        if (_isLoading)
-                          const CircularProgressIndicator(color: Colors.white)
-                        else if (_error != null)
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: responsiveSize(16),
-                              vertical: responsiveSize(12),
+      body: AnimatedGradientBackground(
+        gradient: _getBackgroundGradientFromCode(_weatherCode),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxWidth = constraints.maxWidth > 600
+                  ? 600.0
+                  : constraints.maxWidth;
+
+              return Stack(
+                children: [
+                  // Scrollable weather content
+                  Positioned.fill(
+                    child: _isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 3,
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withOpacity(0.9),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              _error!,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: responsiveSize(16),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () async {
+                              if (_currentCity.isNotEmpty) {
+                                await _fetchWeatherForCity(_currentCity);
+                              }
+                            },
+                            color: Colors.white,
+                            child: SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: EdgeInsets.only(
+                                top: hasData ? 140 : 0,
+                                bottom: 32,
                               ),
-                              textAlign: TextAlign.center,
+                              child: Center(
+                                child: SizedBox(
+                                  width: maxWidth,
+                                  child: Column(
+                                    children: [
+                                      if (hasData) _buildCurrentWeather(),
+                                      if (hasData)
+                                        const SizedBox(height: 8),
+                                      if (hasData) _buildForecastSection(),
+                                      if (hasData) _buildFullDetailsDropdown(),
+                                      _buildErrorState(),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                        SizedBox(height: responsiveSize(24)),
-                        _buildRecentAndFavorites(),
-                        SizedBox(height: responsiveSize(24)),
-                      ],
+                  ),
+
+                  // Floating header — slides from center to top
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 600),
+                    curve: Curves.easeInOut,
+                    left: 0,
+                    right: 0,
+                    top: hasData ? 0 : (screenHt - 160) * 0.5,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 600),
+                      color: hasData ? _primaryColorFromCode(_weatherCode) : null,
+                      child: Center(
+                        child: SizedBox(
+                          width: maxWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      hasData
+                                          ? MainAxisAlignment.spaceBetween
+                                          : MainAxisAlignment.center,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.menu,
+                                        color: Colors.white,
+                                      ),
+                                      onPressed: () =>
+                                          _scaffoldKey.currentState
+                                              ?.openDrawer(),
+                                    ),
+                                    Text(
+                                      S.of(context).appTitle,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: hasData ? 18 : 28,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 48),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                _buildSearchBar(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+// ─── Animated gradient background widget ────────────────────────
+
+class AnimatedGradientBackground extends StatefulWidget {
+  final Gradient gradient;
+  final Widget child;
+
+  const AnimatedGradientBackground({
+    super.key,
+    required this.gradient,
+    required this.child,
+  });
+
+  @override
+  State<AnimatedGradientBackground> createState() =>
+      _AnimatedGradientBackgroundState();
+}
+
+class _AnimatedGradientBackgroundState
+    extends State<AnimatedGradientBackground>
+    with SingleTickerProviderStateMixin {
+  late Gradient _oldGradient;
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _oldGradient = widget.gradient;
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    _animation = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    );
+    _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(AnimatedGradientBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.gradient != widget.gradient) {
+      _oldGradient = oldWidget.gradient;
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(gradient: _oldGradient),
+        ),
+        FadeTransition(
+          opacity: _animation,
+          child: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(gradient: widget.gradient),
+          ),
+        ),
+        widget.child,
+      ],
+    );
+  }
+}
+
+// ─── Extra info item model ──────────────────────────────────────
+
+class _ExtraInfoItem {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  _ExtraInfoItem({required this.icon, required this.label, required this.value});
 }

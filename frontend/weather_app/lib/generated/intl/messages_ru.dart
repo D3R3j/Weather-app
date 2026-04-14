@@ -41,6 +41,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "favorites": MessageLookupByLibrary.simpleMessage("Избранное"),
     "fog": MessageLookupByLibrary.simpleMessage("Туман"),
+    "forecastTitle": MessageLookupByLibrary.simpleMessage("Прогноз погоды"),
     "freezingDrizzleDense": MessageLookupByLibrary.simpleMessage(
       "Ледяная морось сильная",
     ),
@@ -53,12 +54,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "freezingRainLight": MessageLookupByLibrary.simpleMessage(
       "Ледяной дождь легкий",
     ),
+    "fullDetails": MessageLookupByLibrary.simpleMessage("Подробная информация"),
+    "hectopascals": MessageLookupByLibrary.simpleMessage("гПа"),
     "humidity": MessageLookupByLibrary.simpleMessage("Влажность"),
     "invalidFormat": MessageLookupByLibrary.simpleMessage(
       "Неверный формат данных",
     ),
     "less": MessageLookupByLibrary.simpleMessage("Свернуть"),
     "mainlyClear": MessageLookupByLibrary.simpleMessage("Преимущественно ясно"),
+    "metersPerSecond": MessageLookupByLibrary.simpleMessage("м/с"),
     "more": MessageLookupByLibrary.simpleMessage("Подробнее"),
     "networkError": MessageLookupByLibrary.simpleMessage("Ошибка сети"),
     "noFavorites": MessageLookupByLibrary.simpleMessage(

@@ -58,5 +58,9 @@
   "weekdaySat": "Sat",
   "weekdaySun": "Sun",
   "removeFromFavorites": "Remove from Favorites",
-  "recentCities": "Recent cities"
+  "recentCities": "Recent cities",
+  "metersPerSecond": "m/s",
+  "hectopascals": "hPa",
+  "forecastTitle": "5-Day Forecast",
+  "fullDetails": "Full Weather Details"
 }

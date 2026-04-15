@@ -61,6 +61,13 @@
   "recentCities": "Недавние города",
   "metersPerSecond": "м/с",
   "hectopascals": "гПа",
-  "forecastTitle": "Прогноз погоды",
-  "fullDetails": "Подробная информация"
+  "forecastTitle": "5-дневный прогноз",
+  "fullDetails": "Подробная информация",
+  "windGust": "Порывы ветра",
+  "feelsLike": "Ощущается как",
+  "visibility": "Видимость",
+  "precipitation": "Вероятность осадков",
+  "period": "Период",
+  "dayTime": "День",
+  "nightTime": "Ночь"
 }

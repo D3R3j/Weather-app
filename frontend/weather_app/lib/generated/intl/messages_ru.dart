@@ -30,6 +30,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "clearSky": MessageLookupByLibrary.simpleMessage("Ясно"),
     "cloudiness": MessageLookupByLibrary.simpleMessage("Облачность"),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
+    "dayTime": MessageLookupByLibrary.simpleMessage("День"),
     "drizzleDense": MessageLookupByLibrary.simpleMessage("Сильная морось"),
     "drizzleLight": MessageLookupByLibrary.simpleMessage("Легкая морось"),
     "drizzleModerate": MessageLookupByLibrary.simpleMessage("Умеренная морось"),
@@ -40,8 +41,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Введите название города",
     ),
     "favorites": MessageLookupByLibrary.simpleMessage("Избранное"),
+    "feelsLike": MessageLookupByLibrary.simpleMessage("Ощущается как"),
     "fog": MessageLookupByLibrary.simpleMessage("Туман"),
-    "forecastTitle": MessageLookupByLibrary.simpleMessage("Прогноз погоды"),
+    "forecastTitle": MessageLookupByLibrary.simpleMessage("5-дневный прогноз"),
     "freezingDrizzleDense": MessageLookupByLibrary.simpleMessage(
       "Ледяная морось сильная",
     ),
@@ -65,12 +67,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "metersPerSecond": MessageLookupByLibrary.simpleMessage("м/с"),
     "more": MessageLookupByLibrary.simpleMessage("Подробнее"),
     "networkError": MessageLookupByLibrary.simpleMessage("Ошибка сети"),
+    "nightTime": MessageLookupByLibrary.simpleMessage("Ночь"),
     "noFavorites": MessageLookupByLibrary.simpleMessage(
       "Нет избранных городов",
     ),
     "overcast": MessageLookupByLibrary.simpleMessage("Пасмурно"),
     "partlyCloudy": MessageLookupByLibrary.simpleMessage(
       "Переменная облачность",
+    ),
+    "period": MessageLookupByLibrary.simpleMessage("Период"),
+    "precipitation": MessageLookupByLibrary.simpleMessage(
+      "Вероятность осадков",
     ),
     "pressure": MessageLookupByLibrary.simpleMessage("Давление"),
     "rainHeavy": MessageLookupByLibrary.simpleMessage("Сильный дождь"),
@@ -112,6 +119,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "toggleTheme": MessageLookupByLibrary.simpleMessage("Сменить тему"),
     "unknown": MessageLookupByLibrary.simpleMessage("Неизвестно"),
+    "visibility": MessageLookupByLibrary.simpleMessage("Видимость"),
     "weatherIn": MessageLookupByLibrary.simpleMessage("Погода в"),
     "weekdayFri": MessageLookupByLibrary.simpleMessage("Пт"),
     "weekdayMon": MessageLookupByLibrary.simpleMessage("Пн"),
@@ -120,6 +128,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "weekdayThu": MessageLookupByLibrary.simpleMessage("Чт"),
     "weekdayTue": MessageLookupByLibrary.simpleMessage("Вт"),
     "weekdayWed": MessageLookupByLibrary.simpleMessage("Ср"),
+    "windGust": MessageLookupByLibrary.simpleMessage("Порывы ветра"),
     "windSpeed": MessageLookupByLibrary.simpleMessage("Скорость ветра"),
     "yourCity": MessageLookupByLibrary.simpleMessage("Ваш город"),
   };

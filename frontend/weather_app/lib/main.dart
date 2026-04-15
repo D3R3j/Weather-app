@@ -16,6 +16,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// необходимо изменить этот адрес на актуальный.
 const String _backendUrl = 'http://127.0.0.1:8081';
 
+/// Текст-заполнитель (placeholder) для поля поиска.
+const String _searchHint = 'Enter city name';
+
+/// Текст-заполнитель для русскоязычного поля поиска.
+const String _searchHintRu = 'Введите название города';
+
 /// Точка входа в приложение. Запускает виджет [MyApp] через [runApp].
 void main() => runApp(const MyApp());
 
@@ -130,6 +136,10 @@ class _WeatherScreenState extends State<WeatherScreen>
   final FocusNode _searchFocus = FocusNode();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  // Подсказки городов из API (Geocoding)
+  List<Map<String, dynamic>> _apiSuggestions = [];
+  Timer? _debounce;
+
   // --- Основные данные о погоде ---
   String _currentCity = '';
   double? _temp;
@@ -179,7 +189,37 @@ class _WeatherScreenState extends State<WeatherScreen>
     _cityController.dispose();
     _searchFocus.dispose();
     _animController.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  /// Запрос подсказок городов через Geocoding API с debounce (300мс).
+  /// Вызывается при каждом изменении текста в поле поиска.
+  void _fetchSuggestions(String query) {
+    _debounce?.cancel();
+    if (query.trim().length < 2) {
+      setState(() => _apiSuggestions = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final response = await http.get(
+          Uri.parse(
+            '$_backendUrl/suggest?q=${Uri.encodeComponent(query.trim())}',
+          ),
+        );
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body) as List;
+          setState(() {
+            _apiSuggestions = data
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList();
+          });
+        }
+      } catch (_) {
+        // Игнорируем ошибки — подсказки не критичны
+      }
+    });
   }
 
   // ─── SharedPreferences: избранное и недавние города ─────────
@@ -430,9 +470,14 @@ class _WeatherScreenState extends State<WeatherScreen>
           _weatherCode = weatherCode;
           _extraWeather = {
             'wind_speed': extra['wind_speed'],
+            'wind_gust': extra['wind_gust'],
             'pressure': extra['pressure'],
             'clouds': extra['clouds'],
             'humidity': extra['humidity'],
+            'feels_like': extra['feels_like'],
+            'visibility': extra['visibility'],
+            'pop': extra['pop'],
+            'period': extra['period'],
           };
           _forecast = forecastData.map((f) {
             final t = (f['temp'] as num).toDouble();
@@ -496,6 +541,7 @@ class _WeatherScreenState extends State<WeatherScreen>
   /// Очищает текстовое поле, все поля погоды и запускает анимацию заново.
   void _resetState() {
     _cityController.clear();
+    _debounce?.cancel();
     setState(() {
       _currentCity = '';
       _temp = null;
@@ -504,6 +550,7 @@ class _WeatherScreenState extends State<WeatherScreen>
       _error = null;
       _extraWeather = {};
       _forecast = [];
+      _apiSuggestions = [];
     });
     _animController.forward(from: 0);
   }
@@ -511,20 +558,6 @@ class _WeatherScreenState extends State<WeatherScreen>
   // =============================================================================
   // UI BUILDER-МЕТОДЫ
   // =============================================================================
-
-  /// Механизм автодополнения для поисковой строки.
-  /// Берёт текущий текст из _cityController, ищет совпадения в объединённом
-  /// множестве избранных и недавних городов (_favoriteCities + _recentCities).
-  /// Возвращает до 5 результатов — это ограничивает размер выпадающего списка.
-  List<String> get _suggestions {
-    final query = _cityController.text.trim().toLowerCase();
-    if (query.isEmpty) return const [];
-    final all = <String>{..._favoriteCities, ..._recentCities};
-    return all
-        .where((c) => c.toLowerCase().contains(query))
-        .take(5)
-        .toList();
-  }
 
   /// Поисковая строка с автодополнением.
   /// Состоит из двух частей:
@@ -535,6 +568,20 @@ class _WeatherScreenState extends State<WeatherScreen>
   ///      и поле поиска в фокусе. Каждый элемент показывает иконку:
   ///      звезда для избранных, часы для недавних.
   Widget _buildSearchBar() {
+    final isRu = Localizations.localeOf(context).languageCode == 'ru';
+
+    // Объединяем API-подсказки с локальными избранными/недавними
+    final allSuggestions = <Map<String, dynamic>>[
+      ..._apiSuggestions.map((e) => {
+        'name': e['name'] ?? '',
+        'country': e['country'] ?? '',
+        'state': e['state'] ?? '',
+        'isLocal': false,
+      }),
+      // Добавляем локальные города, которых нет в API-подсказках
+      ..._getLocalSuggestions(),
+    ];
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -544,14 +591,19 @@ class _WeatherScreenState extends State<WeatherScreen>
             focusNode: _searchFocus,
             textInputAction: TextInputAction.search,
             onSubmitted: _onCitySubmitted,
-            onChanged: (_) => setState(() {}),
+            onChanged: (text) {
+              _fetchSuggestions(text);
+              setState(() {});
+            },
+            cursorColor: Colors.white,
+            cursorWidth: 2,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
             decoration: InputDecoration(
-              hintText: S.of(context).enterCity,
+              hintText: isRu ? _searchHintRu : _searchHint,
               hintStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
               filled: true,
               fillColor: Colors.white.withOpacity(0.15),
@@ -580,7 +632,8 @@ class _WeatherScreenState extends State<WeatherScreen>
               ),
             ),
           ),
-          if (_suggestions.isNotEmpty && _searchFocus.hasFocus)
+          // Подсказки: API + локальные (избранные/недавние)
+          if (allSuggestions.isNotEmpty && _searchFocus.hasFocus)
             Container(
               margin: const EdgeInsets.only(top: 4),
               decoration: BoxDecoration(
@@ -589,24 +642,48 @@ class _WeatherScreenState extends State<WeatherScreen>
                 border: Border.all(color: Colors.white.withOpacity(0.15)),
               ),
               child: Column(
-                children: _suggestions.map((city) {
-                  final isFav = _favoriteCities.contains(city);
+                children: allSuggestions.map((item) {
+                  final isLocal = item['isLocal'] as bool;
+                  final name = item['name'] as String;
+                  final country = item['country'] as String?;
+                  final isFav = _favoriteCities.contains(name);
+
+                  // Формируем подпись: "Город, Страна" для API, "Город ⭐" для избранного
+                  String subtitle = '';
+                  if (!isLocal && (country?.isNotEmpty ?? false)) {
+                    subtitle = country!;
+                    final state = item['state'] as String?;
+                    if (state != null && state.isNotEmpty) {
+                      subtitle = '$state, $country';
+                    }
+                  } else if (isFav) {
+                    subtitle = '⭐';
+                  } else {
+                    subtitle = '🕐';
+                  }
+
                   return Material(
                     color: Colors.transparent,
                     child: ListTile(
                       leading: Icon(
-                        isFav ? Icons.star : Icons.history,
+                        isFav ? Icons.star : (isLocal ? Icons.history : Icons.location_on_outlined),
                         color: isFav ? Colors.amber : Colors.white70,
                         size: 20,
                       ),
                       title: Text(
-                        city,
+                        name,
                         style: const TextStyle(color: Colors.white, fontSize: 14),
                       ),
-                      onTap: () {
-                        _cityController.text = city;
-                        _onCitySubmitted(city);
-                      },
+                      subtitle: subtitle.isNotEmpty
+                          ? Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.5),
+                                fontSize: 11,
+                              ),
+                            )
+                          : null,
+                      onTap: () => _onCitySubmitted(name),
                     ),
                   );
                 }).toList(),
@@ -615,6 +692,44 @@ class _WeatherScreenState extends State<WeatherScreen>
         ],
       ),
     );
+  }
+
+  /// Возвращает подсказки из избранных и недавних городов,
+  /// которые совпадают с текущим запросом.
+  List<Map<String, dynamic>> _getLocalSuggestions() {
+    final query = _cityController.text.trim().toLowerCase();
+    if (query.isEmpty) return [];
+
+    final suggestions = <Map<String, dynamic>>[];
+    final seen = <String>{};
+
+    // Сначала избранные
+    for (final city in _favoriteCities) {
+      if (city.toLowerCase().contains(query) && !seen.contains(city)) {
+        seen.add(city);
+        suggestions.add({
+          'name': city,
+          'country': '',
+          'state': '',
+          'isLocal': true,
+        });
+      }
+    }
+
+    // Потом недавние
+    for (final city in _recentCities) {
+      if (city.toLowerCase().contains(query) && !seen.contains(city)) {
+        seen.add(city);
+        suggestions.add({
+          'name': city,
+          'country': '',
+          'state': '',
+          'isLocal': true,
+        });
+      }
+    }
+
+    return suggestions;
   }
 
   /// Карточка текущей погоды.
@@ -820,12 +935,25 @@ class _WeatherScreenState extends State<WeatherScreen>
   }
 
   /// Расширенный раскрывающийся блок с полной информацией о погоде.
-  /// В отличие от компактного _buildExtraInfoDropdown, показывает три строки:
-  ///   1. Скорость ветра + давление
-  ///   2. Влажность + облачность
-  ///   3. «Feels like» (оба юнита) + WMO-код
-  /// Разделитель (Divider) визуально разделяет строки.
+  ///
+  /// Выпадающий список с **полной** информацией о погоде.
+  ///
+  /// Размещается под прогнозом на 5 дней. Содержит до 5 строк с данными:
+  ///   1. Скорость ветра + порывы ветра
+  ///   2. Давление + ощущается как
+  ///   3. Влажность + облачность
+  ///   4. Видимость + вероятность осадков
+  ///   5. Период (день/ночь) — если доступно
+  ///
+  /// Данные берутся из `_extraWeather`, который заполняется из ответа сервера.
+  /// Если какое-то поле отсутствует или равно нулю, отображается «—».
   Widget _buildFullDetailsDropdown() {
+    final feelsLike = _extraWeather['feels_like'];
+    final windGust = _extraWeather['wind_gust'];
+    final visibility = _extraWeather['visibility'];
+    final pop = _extraWeather['pop'];
+    final period = _extraWeather['period'];
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
@@ -872,7 +1000,7 @@ class _WeatherScreenState extends State<WeatherScreen>
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
                 children: [
-                  // Row 1: Wind & Pressure
+                  // Row 1: Wind speed & Gust
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
@@ -882,14 +1010,35 @@ class _WeatherScreenState extends State<WeatherScreen>
                         '${_extraWeather['wind_speed']} ${S.of(context).metersPerSecond}',
                       ),
                       _buildDetailItem(
-                        Icons.speed_outlined,
-                        S.of(context).pressure,
-                        '${_extraWeather['pressure']} ${S.of(context).hectopascals}',
+                        Icons.waves,
+                        S.of(context).windGust,
+                        windGust != null && windGust > 0
+                            ? '$windGust ${S.of(context).metersPerSecond}'
+                            : '—',
                       ),
                     ],
                   ),
                   const Divider(color: Colors.white24, height: 24),
-                  // Row 2: Humidity & Clouds
+                  // Row 2: Pressure & Feels like
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildDetailItem(
+                        Icons.speed_outlined,
+                        S.of(context).pressure,
+                        '${_extraWeather['pressure']} ${S.of(context).hectopascals}',
+                      ),
+                      _buildDetailItem(
+                        Icons.thermostat_outlined,
+                        S.of(context).feelsLike,
+                        feelsLike != null
+                            ? '${feelsLike.toStringAsFixed(1)}°C'
+                            : '—',
+                      ),
+                    ],
+                  ),
+                  const Divider(color: Colors.white24, height: 24),
+                  // Row 3: Humidity & Clouds
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
@@ -906,22 +1055,40 @@ class _WeatherScreenState extends State<WeatherScreen>
                     ],
                   ),
                   const Divider(color: Colors.white24, height: 24),
-                  // Row 3: Feels like & Weather code
+                  // Row 4: Visibility & Precipitation
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
                       _buildDetailItem(
-                        Icons.thermostat_outlined,
-                        'Feels like',
-                        '${_tempCelsius?.toStringAsFixed(1)}°C / ${_celsiusToFahrenheit(_tempCelsius!).toStringAsFixed(1)}°F',
+                        Icons.visibility_outlined,
+                        S.of(context).visibility,
+                        visibility != null
+                            ? '${visibility.toStringAsFixed(1)} км'
+                            : '—',
                       ),
                       _buildDetailItem(
-                        Icons.info_outline,
-                        'WMO Code',
-                        '${_weatherCode ?? 0}',
+                        Icons.grain,
+                        S.of(context).precipitation,
+                        pop != null ? '${pop.toStringAsFixed(0)}%' : '—',
                       ),
                     ],
                   ),
+                  if (period != null && period.isNotEmpty) ...[
+                    const Divider(color: Colors.white24, height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildDetailItem(
+                          period == 'd'
+                              ? Icons.wb_sunny
+                              : Icons.nightlight_round,
+                          S.of(context).period,
+                          period == 'd' ? S.of(context).dayTime : S.of(context).nightTime,
+                        ),
+                        const SizedBox.shrink(),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

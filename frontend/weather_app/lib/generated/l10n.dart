@@ -543,6 +543,46 @@ class S {
       args: [],
     );
   }
+
+  /// `Wind Gust`
+  String get windGust {
+    return Intl.message('Wind Gust', name: 'windGust', desc: '', args: []);
+  }
+
+  /// `Feels Like`
+  String get feelsLike {
+    return Intl.message('Feels Like', name: 'feelsLike', desc: '', args: []);
+  }
+
+  /// `Visibility`
+  String get visibility {
+    return Intl.message('Visibility', name: 'visibility', desc: '', args: []);
+  }
+
+  /// `Precipitation`
+  String get precipitation {
+    return Intl.message(
+      'Precipitation',
+      name: 'precipitation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Period`
+  String get period {
+    return Intl.message('Period', name: 'period', desc: '', args: []);
+  }
+
+  /// `Day`
+  String get dayTime {
+    return Intl.message('Day', name: 'dayTime', desc: '', args: []);
+  }
+
+  /// `Night`
+  String get nightTime {
+    return Intl.message('Night', name: 'nightTime', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

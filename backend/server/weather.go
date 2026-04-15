@@ -100,6 +100,7 @@ func mapOpenWeatherToOpenMeteo(desc string) int {
 
 type owMain struct {
 	Temp     float64 `json:"temp"`
+	FeelsLike float64 `json:"feels_like"`
 	Humidity float64 `json:"humidity"`
 	Pressure float64 `json:"pressure"`
 }
@@ -110,18 +111,27 @@ type owWeather struct {
 
 type owWind struct {
 	Speed float64 `json:"speed"`
+	Gust  float64 `json:"gust"`
 }
 
 type owClouds struct {
 	All float64 `json:"all"`
 }
 
+type owSys struct {
+	Pod string `json:"pod"`
+}
+
 type owListItem struct {
-	Dt      float64     `json:"dt"`
-	Main    owMain      `json:"main"`
-	Weather []owWeather `json:"weather"`
-	Wind    owWind      `json:"wind"`
-	Clouds  owClouds    `json:"clouds"`
+	Dt         float64     `json:"dt"`
+	DtTxt      string      `json:"dt_txt"`
+	Main       owMain      `json:"main"`
+	Weather    []owWeather `json:"weather"`
+	Wind       owWind      `json:"wind"`
+	Clouds     owClouds    `json:"clouds"`
+	Visibility float64     `json:"visibility"`
+	Pop        float64     `json:"pop"`
+	Sys        owSys       `json:"sys"`
 }
 
 type owResponse struct {
@@ -271,22 +281,104 @@ func GetWeather(c *gin.Context) {
 
 	// Формируем финальный ответ. Структура:
 	//   - temp, description, weather_code — текущая погода.
-	//   - extra — дополнительные метрики (ветер, давление, облачность, влажность).
+	//   - extra — дополнительные метрики (ветер, давление, облачность, влажность,
+	//             ощущается как, порывы ветра, видимость, вероятность осадков, период).
 	//   - forecast — массив из 5 дневных прогнозов.
 	//
 	// Давление и влажность приводятся к int, потому что OpenWeather
 	// возвращает их как float64, но дробная часть не несёт смысла
 	// (значения всегда целочисленные в ответе API).
+	// Visibility переводим из метров в километры.
 	c.JSON(http.StatusOK, gin.H{
 		"temp":         current.Main.Temp,
 		"description":  description,
 		"weather_code": code,
 		"extra": map[string]interface{}{
-			"wind_speed": current.Wind.Speed,
-			"pressure":   int(current.Main.Pressure),
-			"clouds":     int(current.Clouds.All),
-			"humidity":   int(current.Main.Humidity),
+			"wind_speed":  current.Wind.Speed,
+			"wind_gust":   current.Wind.Gust,
+			"pressure":    int(current.Main.Pressure),
+			"clouds":      int(current.Clouds.All),
+			"humidity":    int(current.Main.Humidity),
+			"feels_like":  current.Main.FeelsLike,
+			"visibility":  current.Visibility / 1000.0,
+			"pop":         current.Pop * 100,
+			"period":      current.Sys.Pod,
 		},
 		"forecast": forecast,
 	})
+}
+
+// SuggestCities — обработчик GET /suggest?q=<запрос>.
+//
+// Использует OpenWeather Geocoding API для поиска городов по частичному
+// совпадению названия. Возвращает до 5 вариантов с именем и страной.
+//
+// Пример ответа:
+//
+//	[
+//	  {"name": "Moscow", "country": "RU", "lat": 55.75, "lon": 37.62},
+//	  {"name": "Moscow", "country": "US", "lat": 39.38, "lon": -74.52}
+//	]
+func SuggestCities(c *gin.Context) {
+	query := c.Query("q")
+	if query == "" || len(query) < 2 {
+		// Минимум 2 символа — меньше слишком размытый запрос,
+		// Geocoding API вернёт слишком много результатов.
+		c.JSON(http.StatusOK, []interface{}{})
+		return
+	}
+
+	apiKey := os.Getenv("OPENWEATHER_API_KEY")
+	if apiKey == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "API key not set"})
+		return
+	}
+
+	// limit=5 — достаточно для подсказок, не перегружаем ответ.
+	geoURL := fmt.Sprintf(
+		"http://api.openweathermap.org/geo/1.0/direct?q=%s&limit=5&appid=%s",
+		url.QueryEscape(query), apiKey,
+	)
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, geoURL, nil)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create request"})
+		return
+	}
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch city suggestions"})
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		c.JSON(http.StatusOK, []interface{}{})
+		return
+	}
+
+	// Парсим ответ Geocoding API в простой формат для фронтенда.
+	var results []map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&results); err != nil {
+		c.JSON(http.StatusOK, []interface{}{})
+		return
+	}
+
+	// Возвращаем только нужные поля: имя, страна, координаты.
+	suggestions := make([]map[string]interface{}, 0, len(results))
+	for _, r := range results {
+		suggestions = append(suggestions, map[string]interface{}{
+			"name":    r["name"],
+			"country": r["country"],
+			"state":   r["state"],
+			"lat":     r["lat"],
+			"lon":     r["lon"],
+		})
+	}
+
+	c.JSON(http.StatusOK, suggestions)
 }

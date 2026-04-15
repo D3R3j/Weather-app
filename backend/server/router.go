@@ -26,5 +26,8 @@ func SetupRouter() *gin.Engine {
 	// Единственный маршрут: GET /weather?city=<название>.
 	// GET выбран потому, что запрос идемпотентен и не изменяет состояние сервера.
 	r.GET("/weather", GetWeather)
+	// GET /suggest?q=<запрос> — подсказки городов через OpenWeather Geocoding API.
+	// Используется для автозаполнения в поле поиска на фронтенде.
+	r.GET("/suggest", SuggestCities)
 	return r
 }

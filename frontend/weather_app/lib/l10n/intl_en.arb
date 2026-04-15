@@ -62,5 +62,12 @@
   "metersPerSecond": "m/s",
   "hectopascals": "hPa",
   "forecastTitle": "5-Day Forecast",
-  "fullDetails": "Full Weather Details"
+  "fullDetails": "Full Weather Details",
+  "windGust": "Wind Gust",
+  "feelsLike": "Feels Like",
+  "visibility": "Visibility",
+  "precipitation": "Precipitation",
+  "period": "Period",
+  "dayTime": "Day",
+  "nightTime": "Night"
 }
